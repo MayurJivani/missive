@@ -66,7 +66,7 @@ export function Table() {
             <span className="font-label text-sm text-cream/70 truncate">Round {game.round} · first to {game.target} · room {room.code}</span>
           </div>
           <div className="flex items-center gap-1">
-            <button className="grid place-items-center w-11 h-11 rounded-full text-champagne hover:bg-white/5" onClick={() => { play('page'); setCourt(true); }} aria-label="The court: every card and how many are still unseen">
+            <button className="grid place-items-center w-11 h-11 rounded-full text-champagne hover:bg-white/5" onClick={() => { play('page'); setCourt(true); }} aria-label="The court: every card and its rule">
               <Icon name="deck" className="w-6 h-6" />
             </button>
             <SoundButton />
@@ -179,7 +179,7 @@ export function Table() {
           )}
         </AnimatePresence>
 
-        <AnimatePresence>{court && <CourtSheet game={game} hand={secret?.hand ?? []} onClose={() => setCourt(false)} />}</AnimatePresence>
+        <AnimatePresence>{court && <CourtSheet onClose={() => setCourt(false)} />}</AnimatePresence>
       </main>
     </LayoutGroup>
   );
