@@ -1,0 +1,183 @@
+// The middle of the table: the deck, the card set aside, the discard pile, and the moment being told.
+import { motion } from 'motion/react';
+import { CARDS } from '../../shared/cards.ts';
+import type { CardInst, PublicGame, Note } from '../../shared/engine.ts';
+import { Card } from '../ui/Card.tsx';
+import { Icon } from '../ui/ornaments.tsx';
+import { tell, type PlayEvent } from './story.ts';
+
+const tilt = (id: number) => ((id * 37) % 15) - 7;
+
+export function Deck({ count, removedHidden, faceUp }: { count: number; removedHidden: boolean; faceUp: CardInst[] }) {
+  const layers = Math.min(count, 6);
+  return (
+    <div className="flex items-end gap-3 sm:gap-5">
+      <div className="flex flex-col items-center">
+        <div className="relative" style={{ ['--cw' as string]: 'clamp(52px, 9vw, 88px)' }}>
+          {Array.from({ length: Math.max(layers, 1) }, (_, i) => (
+            <Card
+              key={i}
+              card={null}
+              label={`The deck, ${count} cards`}
+              className={i ? '!absolute left-0' : ''}
+              style={{ top: -i * 2, left: i * 0.6, opacity: count ? 1 : 0.25 }}
+            />
+          ))}
+          <motion.span
+            key={count}
+            initial={{ scale: 1.5 }} animate={{ scale: 1 }}
+            className="absolute -right-3 -top-3 z-10 grid place-items-center w-9 h-9 rounded-full bg-cream text-ink font-display text-lg shadow-md"
+            aria-hidden
+          >
+            {count}
+          </motion.span>
+        </div>
+        <span className="mt-2 font-label text-xs text-cream/80">{count === 1 ? 'one card left' : `${count} in the deck`}</span>
+      </div>
+      {removedHidden && (
+        <div className="flex flex-col items-center" title="One card is set aside face down at the start of every round.">
+          <Card card={null} label="The card set aside" style={{ ['--cw' as string]: 'clamp(40px, 6.5vw, 64px)', rotate: '-8deg' } as never} className="opacity-80" />
+          <span className="mt-2 font-label text-xs text-cream/70">set aside</span>
+        </div>
+      )}
+      {faceUp.length > 0 && (
+        <div className="flex flex-col items-center" title="With two players, three cards are set aside face up.">
+          <div className="flex -space-x-5">
+            {faceUp.map((c) => <Card key={c.id} card={c.card} width={44} />)}
+          </div>
+          <span className="mt-2 font-label text-xs text-cream/70">face up</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The communal pile: everything played this round, the latest on top. */
+export function Pile({ game, pending }: { game: PublicGame; pending: Set<number> }) {
+  const cards: CardInst[] = [];
+  for (const e of game.log) {
+    if (e.kind !== 'play') continue;
+    cards.push(e.card);
+    if (e.outcome.kind === 'prince') cards.push(e.outcome.discarded);
+  }
+  const shown = cards.filter((c) => !pending.has(c.id)).slice(-5);
+  return (
+    <div className="relative grid place-items-center" style={{ ['--cw' as string]: 'clamp(70px, 11vw, 112px)', width: 'calc(var(--cw) * 1.5)', aspectRatio: '1 / 1.1' }} aria-label="The discard pile">
+      {!shown.length && (
+        <div className="card grid place-items-center border-2 border-dashed border-cream/25 !shadow-none text-cream/40 font-script text-lg text-center p-2">discards</div>
+      )}
+      {shown.map((c, i) => (
+        <Card
+          key={c.id}
+          layoutId={`c-${c.id}`}
+          card={c.card}
+          className="!absolute"
+          style={{ zIndex: i }}
+          animate={{ rotate: tilt(c.id), x: tilt(c.id * 3) * 1.2 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface MomentProps {
+  e: PlayEvent;
+  me: string;
+  name: (id: string) => string;
+  notes: Note[];
+  onSkip: () => void;
+}
+
+/** One play, told large in the middle: the card, a line of narration, and any secret it showed you. */
+export function Moment({ e, me, name, notes, onSkip }: MomentProps) {
+  const { line, aside } = tell(e, name, me);
+  const note = notes.find((n) => n.seq === e.seq);
+  const o = e.outcome;
+  return (
+    <motion.div
+      className="absolute inset-0 z-30 grid place-items-center px-3"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}
+      onClick={onSkip}
+    >
+      <div className="absolute inset-0 bg-night/55 backdrop-blur-[2px]" />
+      <div className="relative flex flex-col items-center text-center max-w-xl" aria-live="polite">
+        <div className="flex items-center gap-4 sm:gap-8">
+          <Card
+            layoutId={`c-${e.card.id}`}
+            card={e.card.card}
+            style={{ ['--cw' as string]: 'clamp(130px, 30vw, 210px)', zIndex: 2 } as never}
+            initial={{ rotateY: 100 }}
+            animate={o.kind === 'princess' ? { rotateY: 0, rotate: [0, -3, 3, -2, 0] } : { rotateY: 0, rotate: 0 }}
+            transition={{ rotateY: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }}
+          />
+          {o.kind === 'guard' && <GuessBubble card={o.guess} hit={o.hit} />}
+          {o.kind === 'handmaid' && <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3 }}><Icon name="veil" className="w-16 h-16 text-lavender" /></motion.div>}
+          {o.kind === 'king' && <motion.div initial={{ rotate: -180, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={{ delay: 0.25 }}><Icon name="swap" className="w-14 h-14 text-champagne" /></motion.div>}
+          {o.kind === 'prince' && <SmallFlip card={o.discarded.card} label="discarded" />}
+          {o.kind === 'baron' && !note && <Clash />}
+        </div>
+
+        <motion.p initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }} className="mt-5 font-display text-2xl sm:text-3xl text-cream" style={{ textWrap: 'balance' }}>
+          {line}
+        </motion.p>
+        {aside && (
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} className="mt-1 font-script text-3xl text-blush">
+            {aside}
+          </motion.p>
+        )}
+        {note && <Secret note={note} name={name} />}
+        <span className="mt-4 text-xs text-cream/50 font-label">tap to continue</span>
+      </div>
+    </motion.div>
+  );
+}
+
+function GuessBubble({ card, hit }: { card: keyof typeof CARDS; hit: boolean }) {
+  return (
+    <motion.div initial={{ scale: 0.6, opacity: 0, x: -20 }} animate={{ scale: 1, opacity: 1, x: 0 }} transition={{ delay: 0.35 }} className="flex flex-col items-center">
+      <span className="font-script text-2xl text-champagne">"Is it the…"</span>
+      <Card card={card} width={96} className={hit ? '' : 'opacity-80'} />
+      <motion.span initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1 }} className={`mt-1 font-label ${hit ? 'text-blush' : 'text-cream/70'}`}>
+        {hit ? 'Caught!' : 'No.'}
+      </motion.span>
+    </motion.div>
+  );
+}
+
+function SmallFlip({ card, label }: { card: keyof typeof CARDS; label: string }) {
+  return (
+    <motion.div initial={{ rotateY: 90, y: -20 }} animate={{ rotateY: 0, y: 0 }} transition={{ delay: 0.5 }} className="flex flex-col items-center">
+      <Card card={card} width={96} />
+      <span className="mt-1 font-label text-sm text-cream/80">{label}</span>
+    </motion.div>
+  );
+}
+
+function Clash() {
+  return (
+    <div className="flex" style={{ ['--cw' as string]: '70px' }}>
+      <motion.div initial={{ x: -40, rotate: -12 }} animate={{ x: [-40, 6, 0], rotate: [-12, 4, -4] }} transition={{ duration: 0.6, delay: 0.3 }}><Card card={null} /></motion.div>
+      <motion.div initial={{ x: 40, rotate: 12 }} animate={{ x: [40, -6, 0], rotate: [12, -4, 4] }} transition={{ duration: 0.6, delay: 0.3 }} className="-ml-4"><Card card={null} /></motion.div>
+    </div>
+  );
+}
+
+/** Only you see this: the Priest's glimpse, the Baron's comparison, the King's trade. */
+function Secret({ note, name }: { note: Note; name: (id: string) => string }) {
+  const pair = (l: string, a: CardInst, r: string, b: CardInst) => (
+    <div className="flex items-end gap-4">
+      <figure className="flex flex-col items-center"><Card card={a.card} width={92} initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ delay: 0.4 }} /><figcaption className="mt-1 font-label text-sm">{l}</figcaption></figure>
+      <figure className="flex flex-col items-center"><Card card={b.card} width={92} initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ delay: 0.7 }} /><figcaption className="mt-1 font-label text-sm">{r}</figcaption></figure>
+    </div>
+  );
+  return (
+    <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="paper mt-4 rounded-xl px-5 py-4 shadow-xl">
+      <p className="font-label text-sm text-rose-deep mb-2 flex items-center justify-center gap-1"><Icon name="eye" className="w-4 h-4" /> only you can see this</p>
+      {note.kind === 'peek' && (
+        <figure className="flex flex-col items-center"><Card card={note.card.card} width={104} initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ delay: 0.4 }} /><figcaption className="mt-1 font-label text-sm">{name(note.target)} holds the {CARDS[note.card.card].title}</figcaption></figure>
+      )}
+      {note.kind === 'compare' && pair('yours', note.mine, `${name(note.target)}'s`, note.theirs)}
+      {note.kind === 'trade' && pair('you gave', note.gave, 'you received', note.got)}
+    </motion.div>
+  );
+}

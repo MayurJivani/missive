@@ -1,0 +1,27 @@
+# Coolify on Jinx (FRC/DEPLOY.md). Host network: the app listens on 4451 behind Caddy.
+# BREVO_API_KEY and PUBLIC_URL come from /etc/apps/hearsay.env (./set-app-secrets.sh hearsay +_shared).
+services:
+  hearsay:
+    image: ghcr.io/mayurjivani/hearsay:latest
+    pull_policy: always
+    network_mode: host
+    restart: unless-stopped
+    user: "1000:1000"
+    command: ["node_modules/.bin/tsx", "server/index.ts"]
+    env_file:
+      - path: /etc/apps/hearsay.env
+        required: false
+    environment:
+      NODE_ENV: "production"
+      PORT: "4451"
+      DATA_DIR: "/data"
+      TRUST_PROXY: "1"
+      PUBLIC_URL: "https://hearsay.futile.studio"
+    volumes:
+      - /var/lib/private/hearsay:/data
+    mem_limit: 256m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+/* One world: an illustrated storybook laid on a plum writing desk in a garden at dusk.
+   Ink is plum, paper is antique cream, colour comes from the court: rose, lavender, sage, powder blue. */
+@theme {
+  --color-ink: #4a2b45;
+  --color-night: #2e1a2c;
+  --color-dusk: #3b2338;
+  --color-paper: #f3e9d8;
+  --color-cream: #fbf5ea;
+  --color-champagne: #e6d3ac;
+  --color-rose: #d8a1a4;
+  --color-rose-deep: #b8737d;
+  --color-blush: #f2cfcf;
+  --color-lavender: #b9a7c9;
+  --color-lavender-deep: #8d78a8;
+  --color-sage: #9fb59a;
+  --color-sage-deep: #6f8a6e;
+  --color-powder: #b7cde0;
+  --color-powder-deep: #7d9bb8;
+  --color-seal: #d68b97;
+
+  --font-display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --font-body: "Alegreya Variable", "Alegreya", Georgia, serif;
+  --font-label: "Alegreya SC", "Alegreya Variable", Georgia, serif;
+  --font-script: "Pinyon Script", "Snell Roundhand", cursive;
+
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --cw: 148px; /* card width; height is 7/5 of it */
+  --shadow-card: 0 1px 1px rgb(46 26 44 / 0.25), 0 6px 14px -4px rgb(46 26 44 / 0.45), 0 18px 28px -18px rgb(20 8 18 / 0.6);
+  --shadow-lift: 0 2px 2px rgb(46 26 44 / 0.2), 0 18px 30px -8px rgb(20 8 18 / 0.55), 0 0 0 1px rgb(230 211 172 / 0.4);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-cream);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection { background: var(--color-seal); color: var(--color-night); }
+:focus-visible { outline: 2px solid var(--color-champagne); outline-offset: 3px; border-radius: 6px; }
+* { scrollbar-color: var(--color-lavender-deep) transparent; scrollbar-width: thin; }
+/* in the base layer so text-* and other utilities on buttons still win */
+@layer base {
+  input { caret-color: var(--color-seal); }
+  button { cursor: pointer; font: inherit; color: inherit; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* The desk: plum damask with a faint botanical repeat and paper grain. */
+.desk {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(141 120 168 / 0.22), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 110%, rgb(111 138 110 / 0.18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23b9a7c9' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M60 18c-6 10-6 18 0 26 6-8 6-16 0-26zM60 44c-10 2-16 8-18 16 8 0 14-6 18-16zM60 44c10 2 16 8 18 16-8 0-14-6-18-16z'/%3E%3Ccircle cx='60' cy='62' r='3'/%3E%3Cpath d='M0 100c10-6 20-6 30 0M90 100c10-6 20-6 30 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Paper: antique stock with tooth. Used for cards, sheets, letters. */
+.paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.55), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgb(216 161 164 / 0.16), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .29 0 0 0 0 .17 0 0 0 0 .27 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--color-ink);
+}
+
+.font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
+.font-label { font-family: var(--font-label); letter-spacing: 0.06em; }
+.font-script { font-family: var(--font-script); font-weight: 400; }
+
+/* ---------- buttons: pressed ribbons and wax ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 48px; padding: .55rem 1.4rem;
+  font-family: var(--font-label); font-weight: 700; font-size: 1.02rem; letter-spacing: .08em;
+  border-radius: 999px;
+  transition: transform .18s var(--ease-out-soft), box-shadow .18s var(--ease-out-soft), background-color .18s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.btn-seal {
+  background: radial-gradient(circle at 35% 30%, #e7a7b1, var(--color-seal) 45%, var(--color-rose-deep));
+  color: var(--color-night);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -2px 0 rgb(74 43 69 / .25), 0 6px 14px -6px rgb(20 8 18 / .7);
+}
+.btn-seal:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -2px 0 rgb(74 43 69 / .25), 0 10px 20px -8px rgb(214 139 151 / .7); transform: translateY(-1px); }
+.btn-quiet {
+  background: transparent; color: var(--color-cream);
+  box-shadow: inset 0 0 0 1.5px rgb(230 211 172 / .5);
+}
+.btn-quiet:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--color-champagne); background: rgb(230 211 172 / .08); }
+.btn-ink { background: var(--color-ink); color: var(--color-cream); box-shadow: 0 6px 14px -8px rgb(20 8 18 / .8); }
+.btn-ink:hover:not(:disabled) { background: #5b3656; }
+.btn:disabled { opacity: .45; }
+
+.field {
+  width: 100%; min-height: 48px; padding: .6rem .9rem;
+  background: var(--color-cream); color: var(--color-ink);
+  border: 1.5px solid rgb(74 43 69 / .25); border-radius: 10px;
+  font-family: var(--font-body); font-size: 1.05rem;
+}
+.field::placeholder { color: rgb(74 43 69 / .55); font-style: italic; }
+.field:focus { outline: none; border-color: var(--color-lavender-deep); box-shadow: 0 0 0 3px rgb(185 167 201 / .45); }
+
+.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(230 211 172 / .5); }
+.link:hover { text-decoration-color: var(--color-champagne); }
+
+/* ---------- playing cards ---------- */
+.card {
+  width: var(--cw);
+  aspect-ratio: 5 / 7;
+  border-radius: calc(var(--cw) * .065);
+  position: relative;
+  flex: none;
+  user-select: none;
+  box-shadow: var(--shadow-card);
+}
+.card-face { container-type: inline-size; }
+@container (max-width: 112px) {
+  .card-rule, .card-flourish { display: none; }
+  .card-name { font-size: 15cqi !important; }
+}
+
+/* Felt of the table: deep sage, an embroidered rose border. */
+.felt {
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgb(159 181 154 / .18), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, #3f5a49 0%, #2f4537 70%, #263829 100%);
+  box-shadow: inset 0 0 0 2px rgb(230 211 172 / .28), inset 0 0 0 9px rgb(46 26 44 / .35), inset 0 0 0 10px rgb(230 211 172 / .18), inset 0 30px 60px -30px rgb(0 0 0 / .5), 0 30px 60px -30px rgb(0 0 0 / .7);
+}
+
+.sheet { box-shadow: 0 -12px 40px -10px rgb(0 0 0 / .55); }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

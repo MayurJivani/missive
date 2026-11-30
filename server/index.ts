@@ -1,0 +1,159 @@
+import express from 'express';
+import { createServer } from 'node:http';
+import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { Server, type Socket } from 'socket.io';
+import { env } from './env.ts';
+import * as R from './rooms.ts';
+import * as A from './accounts.ts';
+import { authRoutes } from './auth-routes.ts';
+import { createMailer } from './mail/mailer.js';
+import { nextRound } from '../shared/engine.ts';
+import type { Ack } from '../shared/protocol.ts';
+
+const DATA = resolve(env.DATA_DIR, 'rooms.json');
+R.load(DATA);
+A.load(resolve(env.DATA_DIR, 'accounts.json'));
+
+const app = express();
+app.disable('x-powered-by');
+app.get('/health', (_req, res) => res.send('ok'));
+const mailer = createMailer({ apiKey: env.BREVO_API_KEY, from: env.MAIL_FROM, app: 'Love Letter' });
+app.use('/api/auth', authRoutes({ mailer, publicUrl: env.PUBLIC_URL, trustProxy: env.TRUST_PROXY }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+const dist = resolve('dist');
+if (existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get('*', (_req, res) => res.sendFile(resolve(dist, 'index.html')));
+}
+const http = createServer(app);
+const io = new Server(http);
+
+function broadcast(room: R.Room) {
+  room.touched = Date.now();
+  for (const s of io.sockets.sockets.values())
+    if (s.data.code === room.code) s.emit('state', R.stateFor(room, s.data.id));
+  R.save(DATA);
+}
+
+// ---------- between rounds and at the end of a match ----------
+const pauses = new Map<string, NodeJS.Timeout>();
+const unpause = (code: string) => { clearTimeout(pauses.get(code)); pauses.delete(code); };
+
+function settle(room: R.Room) {
+  const g = room.game;
+  if (g?.phase === 'roundOver' && !pauses.has(room.code))
+    pauses.set(room.code, setTimeout(() => {
+      pauses.delete(room.code);
+      if (room.game !== g || g.phase !== 'roundOver') return;
+      nextRound(g, R.rng);
+      broadcast(room);
+    }, env.ROUND_PAUSE_MS));
+  if (g?.phase === 'matchOver' && !room.credited) {
+    room.credited = true;
+    for (const m of room.members)
+      if (m.userId && g.players[m.id]) A.credit(m.userId, { won: g.matchWinners.includes(m.id), tokens: g.players[m.id].tokens });
+    R.save(DATA);
+  }
+}
+for (const room of R.rooms.values()) settle(room);
+
+io.on('connection', (socket: Socket) => {
+  const token = socket.handshake.auth?.token;
+  if (typeof token !== 'string' || token.length < 16 || token.length > 64) return void socket.disconnect();
+  const { cookie, origin, host } = socket.handshake.headers;
+  // a cross-site page can open a websocket with our cookie; it plays, but never as the account
+  const session = !origin || A.sameOrigin(origin, host) ? A.parseCookies(cookie)[A.SESSION_COOKIE] : undefined;
+  const account = () => A.userForSession(session);
+
+  const current = (): R.Room => {
+    const room = R.rooms.get(socket.data.code);
+    if (!room) throw new Error('You are not in a room.');
+    return room;
+  };
+  /** Every handler goes through here: errors become an ack, success re-broadcasts. */
+  const on = (ev: string, fn: (arg: any) => R.Room | void) =>
+    socket.on(ev, (arg: unknown, ack?: Ack) => {
+      const reply: Ack = typeof ack === 'function' ? ack : () => {};
+      try {
+        const room = fn(arg) ?? current();
+        broadcast(room);
+        reply({ ok: true, code: room.code });
+      } catch (e) {
+        reply({ ok: false, error: (e as Error).message });
+      }
+    });
+
+  const enter = (room: R.Room, id: string) => {
+    for (const s of io.sockets.sockets.values()) // one live socket per seat
+      if (s.id !== socket.id && s.data.code === room.code && s.data.id === id) s.disconnect();
+    socket.data.code = room.code;
+    socket.data.id = id;
+  };
+
+  on('room:create', (a) => {
+    const u = account();
+    const n = R.cleanName(a?.name) || R.cleanName(u?.name);
+    if (!n) throw new Error('Choose a name first.');
+    const room = R.createRoom(token, n, u?.id);
+    enter(room, room.hostId);
+    return room;
+  });
+  on('room:join', (a) => {
+    const room = R.rooms.get(String(a?.code ?? '').toUpperCase().trim());
+    if (!room) throw new Error('No room with that code. Check the letters.');
+    const u = account();
+    enter(room, R.joinRoom(room, token, R.cleanName(a?.name) || R.cleanName(u?.name), u?.id).id);
+    return room;
+  });
+  on('room:leave', () => {
+    const room = current();
+    R.leaveRoom(room, socket.data.id);
+    socket.data.code = null;
+    socket.emit('left');
+    return room;
+  });
+  on('room:ready', (ready) => {
+    const m = current().members.find((x) => x.id === socket.data.id)!;
+    m.ready = !!ready;
+  });
+  on('room:start', () => R.startGame(current(), socket.data.id));
+  on('room:lobby', () => {
+    const room = current();
+    R.backToLobby(room, socket.data.id);
+    unpause(room.code);
+  });
+  on('room:rematch', () => {
+    const room = current();
+    R.rematch(room, socket.data.id);
+    unpause(room.code);
+  });
+  // Node runs one handler at a time and every play carries the turn number, so a doubled emit
+  // finds the turn already moved on and is refused.
+  on('game:act', (a) => {
+    const room = current();
+    R.act(room, socket.data.id, String(a?.action), a?.arg);
+    settle(room);
+  });
+
+  socket.on('disconnect', () => {
+    const room = R.rooms.get(socket.data.code);
+    if (!room) return;
+    const m = room.members.find((x) => x.id === socket.data.id);
+    if (!m) return;
+    const stillHere = [...io.sockets.sockets.values()].some((s) => s.data.code === room.code && s.data.id === m.id);
+    if (stillHere) return;
+    m.connected = false;
+    broadcast(room);
+    setTimeout(() => {
+      if (m.connected) return;
+      if (!room.game) R.leaveRoom(room, m.id); // stale lobby seats would block the start
+      else R.passHost(room);
+      if (room.members.length) broadcast(room);
+      else { R.rooms.delete(room.code); unpause(room.code); }
+    }, env.HOST_GRACE_MS);
+  });
+});
+
+setInterval(() => R.sweep(6 * 3600_000), 600_000).unref();
+http.listen(env.PORT, () => console.log(`love letter server on :${env.PORT}`));
