@@ -90,6 +90,7 @@ const readState = (page) => page.evaluate(() => {
     matchOver: text(/^Write another letter$/) || text(/^The host may deal a rematch/),
     roundOver: text(/^Shuffling for the next round/),
     chancellor: vis(q('[aria-label="Card to keep"]')),
+    draw: [...document.querySelectorAll('button')].some((b) => vis(b) && !b.disabled && /^Draw a card/.test(b.getAttribute('aria-label') ?? '')),
     desk: [...document.querySelectorAll('button')].some((b) => vis(b) && /^\s*Send the /.test(b.textContent ?? '')),
     guess: vis(q('[aria-label="Name a card"]')),
     hand,
@@ -108,6 +109,12 @@ async function step(c) {
   if (s.moment) {
     await shot(c, 'moment');
     await tryClick(page.getByText('tap to continue', { exact: true }));
+    return false;
+  }
+  if (s.draw) {
+    await shot(c, 'draw');
+    // the deck pulses forever, so it never counts as "stable" for a normal click
+    await page.getByRole('button', { name: /^Draw a card/ }).click({ force: true, timeout: 2500 }).catch(() => {});
     return false;
   }
   if (s.chancellor) {

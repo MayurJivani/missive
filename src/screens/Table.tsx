@@ -30,6 +30,12 @@ export function Table() {
   const seated = !!mine;
   const myTurn = seated && game.phase === 'turn' && game.current === me && pacing.calm && !intro;
   const cue = useTurnCue(myTurn);
+  // the server has already drawn for you; the card stays face down on the deck until you tap it
+  const [drawnTurn, setDrawnTurn] = useState(-1);
+  const lastDraw = [...game.log].reverse().find((e) => e.kind === 'draw');
+  const drawnId = lastDraw?.kind === 'draw' && lastDraw.player === me && !game.chancellor ? lastDraw.cardId : null;
+  const mustDraw = myTurn && drawnId != null && drawnTurn !== game.turn;
+  const handShown = secret?.hand.filter((c) => !pacing.pendingIds.has(c.id) && !(drawnTurn !== game.turn && c.id === drawnId && game.current === me)) ?? [];
 
   // a fresh round: a moment to see who starts before anyone may act
   useEffect(() => {
@@ -93,8 +99,8 @@ export function Table() {
         </section>
 
         {/* the felt: deck, set-aside card, the pile */}
-        <section className="felt relative z-0 mx-2 sm:mx-auto sm:w-[min(92vw,900px)] mt-2 rounded-[40px] sm:rounded-[120px] px-4 py-5 sm:py-8 flex items-center justify-center gap-6 sm:gap-14" aria-label="The table">
-          <Deck count={game.deckCount} removedHidden={game.removedHidden} faceUp={game.faceUp} />
+        <section className="felt relative z-0 mx-2 sm:mx-auto sm:w-[min(88vw,820px)] my-auto rounded-[40px] sm:rounded-[120px] px-4 py-5 sm:py-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 sm:gap-14" aria-label="The table">
+          <Deck count={game.deckCount + (drawnTurn !== game.turn && drawnId != null && game.current === me ? 1 : 0)} removedHidden={game.removedHidden} faceUp={game.faceUp} onDraw={mustDraw ? () => { play('draw'); setDrawnTurn(game.turn); } : undefined} />
           <Pile game={game} pending={pacing.pendingIds} />
           <AnimatePresence>
             {intro && starter?.kind === 'round' && (
@@ -113,10 +119,10 @@ export function Table() {
         </section>
 
         {/* you */}
-        <section className="relative z-10 mt-auto pb-4 pt-3 px-2" aria-label="Your hand">
+        <section className="relative z-10 pb-4 pt-3 px-2" aria-label="Your hand">
           {seated && (
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mb-3 text-cream/85">
-              <span className={`font-display text-xl ${myTurn ? 'text-champagne' : ''}`}>{mine.out ? 'You are out of this round' : myTurn ? (game.chancellor ? 'Your turn: keep one card' : 'Your turn: choose a card to play') : game.phase === 'turn' ? `${name(game.current)} ${game.chancellor ? 'is consulting the Chancellor…' : 'is writing…'}` : ''}</span>
+              <span className={`font-display text-xl ${myTurn ? 'text-champagne' : ''}`}>{mine.out ? 'You are out of this round' : myTurn ? (game.chancellor ? 'Your turn: keep one card' : mustDraw ? 'Your turn: tap the deck to draw' : 'Your turn: choose a card to play') : game.phase === 'turn' ? `${name(game.current)} ${game.chancellor ? 'is consulting the Chancellor…' : 'is writing…'}` : ''}</span>
               <Tokens won={mine.tokens} target={game.target} size={18} />
               {mine.protected && <span className="inline-flex items-center gap-1 font-label text-lavender"><Icon name="veil" className="w-4 h-4" /> protected</span>}
               {targeting.includes(me) && (
@@ -145,9 +151,9 @@ export function Table() {
           </AnimatePresence>
 
           {secret && !(myTurn && game.chancellor) && (
-            <Hand hand={secret.hand.filter((c) => !pacing.pendingIds.has(c.id))} canAct={myTurn && !busy} countess={secret.mustPlayCountess} choice={choice} setChoice={setChoice} />
+            <Hand hand={handShown} canAct={myTurn && !mustDraw && !busy} countess={secret.mustPlayCountess && !mustDraw} choice={choice} setChoice={setChoice} />
           )}
-          {secret?.mustPlayCountess && myTurn && (
+          {secret?.mustPlayCountess && myTurn && !mustDraw && (
             <p className="mt-8 text-center font-label text-blush">The Countess must be played while you hold the King or Prince.</p>
           )}
         </section>

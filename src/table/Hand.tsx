@@ -21,7 +21,7 @@ export function Hand({ hand, canAct, countess, choice, setChoice }: {
   hand: CardInst[]; canAct: boolean; countess: boolean; choice: Choice; setChoice: (c: Choice) => void;
 }) {
   return (
-    <div className="flex justify-center items-end gap-3 sm:gap-6" style={{ ['--cw' as string]: 'clamp(120px, min(36vw, 19dvh), 196px)' }}>
+    <div className="flex justify-center items-end gap-3 sm:gap-6" style={{ ['--cw' as string]: 'clamp(110px, min(36vw, 20dvh), 168px)' }}>
       <AnimatePresence mode="popLayout" initial={false}>
         {hand.map((c, i) => (
           <HandCard
@@ -179,10 +179,24 @@ export function ChancellorDesk({ hand, onKeep, busy }: { hand: CardInst[]; onKee
         ))}
       </div>
       {keepId != null && order.length > 1 && (
-        <p className="mt-3 text-center text-sm">
-          Very bottom: <strong>{CARDS[order[0].card].title}</strong>, then <strong>{CARDS[order[1].card].title}</strong> above it.{' '}
-          <button className="link" onClick={() => setFlip(!flip)}>Swap them</button>
-        </p>
+        <div className="mt-4 border-t border-dashed border-ink/20 pt-3">
+          <p className="text-center font-label text-sm">Under the deck, in this order. Tap a card to swap.</p>
+          <div className="mt-2 flex justify-center items-end gap-4" role="group" aria-label="Order under the deck">
+            {[order[1], order[0]].map((c, i) => (
+              <motion.button
+                key={c.id}
+                layout
+                aria-label={`${CARDS[c.card].title}, ${i ? 'very bottom' : 'second from the bottom'}. Swap`}
+                whileHover={{ y: -3 }}
+                className="flex flex-col items-center"
+                onClick={() => { play('tap'); setFlip(!flip); }}
+              >
+                <Card card={c.card} width={64} />
+                <span className="mt-1 font-label text-xs text-ink/70">{i ? 'very bottom' : 'above it'}</span>
+              </motion.button>
+            ))}
+          </div>
+        </div>
       )}
       <div className="mt-4 flex justify-center">
         <button className="btn btn-seal !px-7" disabled={keepId == null || busy} onClick={() => onKeep(keepId!, order.map((c) => c.id))}>

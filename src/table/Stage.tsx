@@ -8,12 +8,23 @@ import { tell, type PlayEvent } from './story.ts';
 
 const tilt = (id: number) => ((id * 37) % 15) - 7;
 
-export function Deck({ count, removedHidden, faceUp }: { count: number; removedHidden: boolean; faceUp: CardInst[] }) {
+export function Deck({ count, removedHidden, faceUp, onDraw }: { count: number; removedHidden: boolean; faceUp: CardInst[]; onDraw?: () => void }) {
   const layers = Math.min(count, 6);
   return (
     <div className="flex items-end gap-3 sm:gap-5">
       <div className="flex flex-col items-center">
-        <div className="relative" style={{ ['--cw' as string]: 'clamp(52px, 9vw, 88px)' }}>
+        <motion.button
+          type="button"
+          disabled={!onDraw}
+          onClick={onDraw}
+          aria-label={onDraw ? 'Draw a card from the deck' : `The deck, ${count} cards`}
+          className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default"
+          style={{ ['--cw' as string]: 'clamp(48px, min(9vw, 9vh), 80px)' }}
+          animate={onDraw ? { y: [0, -6, 0], boxShadow: ['0 0 0 0 rgb(230 211 172 / 0)', '0 0 0 6px rgb(230 211 172 / .45)', '0 0 0 0 rgb(230 211 172 / 0)'] } : { y: 0, boxShadow: '0 0 0 0 rgb(230 211 172 / 0)' }}
+          transition={onDraw ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+          whileHover={onDraw ? { scale: 1.05 } : undefined}
+          whileTap={onDraw ? { scale: 0.96 } : undefined}
+        >
           {Array.from({ length: Math.max(layers, 1) }, (_, i) => (
             <Card
               key={i}
@@ -31,19 +42,19 @@ export function Deck({ count, removedHidden, faceUp }: { count: number; removedH
           >
             {count}
           </motion.span>
-        </div>
-        <span className="mt-2 font-label text-xs text-cream/80">{count === 1 ? 'one card left' : `${count} in the deck`}</span>
+        </motion.button>
+        <span className={`mt-2 font-label text-xs ${onDraw ? 'text-champagne' : 'text-cream/80'}`}>{onDraw ? 'tap to draw' : count === 1 ? 'one card left' : `${count} in the deck`}</span>
       </div>
       {removedHidden && (
         <div className="flex flex-col items-center" title="One card is set aside face down at the start of every round.">
-          <Card card={null} label="The card set aside" style={{ ['--cw' as string]: 'clamp(40px, 6.5vw, 64px)', rotate: '-8deg' } as never} className="opacity-80" />
+          <Card card={null} label="The card set aside" style={{ ['--cw' as string]: 'clamp(36px, min(6.5vw, 6.5vh), 58px)', rotate: '-8deg' } as never} className="opacity-80" />
           <span className="mt-2 font-label text-xs text-cream/70">set aside</span>
         </div>
       )}
       {faceUp.length > 0 && (
         <div className="flex flex-col items-center" title="With two players, three cards are set aside face up.">
           <div className="flex -space-x-5">
-            {faceUp.map((c) => <Card key={c.id} card={c.card} width={44} />)}
+            {faceUp.map((c) => <Card key={c.id} card={c.card} width={40} />)}
           </div>
           <span className="mt-2 font-label text-xs text-cream/70">face up</span>
         </div>
@@ -62,7 +73,7 @@ export function Pile({ game, pending }: { game: PublicGame; pending: Set<number>
   }
   const shown = cards.filter((c) => !pending.has(c.id)).slice(-5);
   return (
-    <div className="relative grid place-items-center" style={{ ['--cw' as string]: 'clamp(70px, 11vw, 112px)', width: 'calc(var(--cw) * 1.5)', aspectRatio: '1 / 1.1' }} aria-label="The discard pile">
+    <div className="relative grid place-items-center" style={{ ['--cw' as string]: 'clamp(64px, min(11vw, 12vh), 104px)', width: 'calc(var(--cw) * 1.5)', aspectRatio: '1 / 1.1' }} aria-label="The discard pile">
       {!shown.length && (
         <div className="card grid place-items-center border-2 border-dashed border-cream/25 !shadow-none text-cream/40 font-script text-lg text-center p-2">discards</div>
       )}
