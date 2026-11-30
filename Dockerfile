@@ -15,5 +15,5 @@ COPY shared ./shared
 COPY server ./server
 VOLUME /data
 EXPOSE 4451
-HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://localhost:4451/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://localhost:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node_modules/.bin/tsx", "server/index.ts"]

@@ -1,4 +1,4 @@
-# Coolify on Jinx (FRC/DEPLOY.md). Host network: the app listens on 4451 behind Caddy.
+# Coolify on Jinx (FRC/DEPLOY.md). Host network: the app listens on 4481 behind Caddy.
 # BREVO_API_KEY and PUBLIC_URL come from /etc/apps/missive.env (./set-app-secrets.sh missive +_shared).
 services:
   missive:
@@ -13,7 +13,7 @@ services:
         required: false
     environment:
       NODE_ENV: "production"
-      PORT: "4451"
+      PORT: "4481"
       DATA_DIR: "/data"
       TRUST_PROXY: "1"
       PUBLIC_URL: "https://missive.futile.studio"
