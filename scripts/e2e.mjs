@@ -1,5 +1,5 @@
 // Full-match playthrough on three real browsers (desktop, phone, tablet) through the UI only.
-// Needs a built dist/ (npm run build). Screenshots land in /tmp/hearsay-e2e/.
+// Needs a built dist/ (npm run build). Screenshots land in /tmp/missive-e2e/.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -8,14 +8,14 @@ import { chromium } from 'playwright-core';
 
 const PORT = 4459;
 const BASE = `http://localhost:${PORT}`;
-const OUT = '/tmp/hearsay-e2e';
+const OUT = '/tmp/missive-e2e';
 const STUCK_MS = 30_000;
 const MATCH_MS = 20 * 60_000;
 const CHROME = process.env.CHROME ?? join(homedir(), '.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const dataDir = mkdtempSync(join(tmpdir(), 'hearsay-e2e-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'missive-e2e-'));
 const env = { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, ROUND_PAUSE_MS: '2500' };
 delete env.NODE_ENV;
 const server = spawn('node_modules/.bin/tsx', ['server/index.ts'], { env, stdio: ['ignore', 'pipe', 'pipe'] });

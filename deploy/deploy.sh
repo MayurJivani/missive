@@ -1,11 +1,11 @@
 #!/bin/sh
-# Box side of Hearsay on Jinx: the state directory and the site block. The app
+# Box side of Missive on Jinx: the state directory and the site block. The app
 # itself runs under Coolify (deploy/compose.yaml, image from GHCR), so nothing is
 # built or restarted here (FRC/DEPLOY.md). Re-runnable.
 set -eu
 cd "$(dirname "$0")/.."
 HOST=${HOST:-ssh.futile.studio}
-NAME=hearsay
+NAME=missive
 
 scp -q deploy/$NAME.caddy "$HOST":/tmp/
 ssh "$HOST" "NAME=$NAME sh -s" <<'BOX'

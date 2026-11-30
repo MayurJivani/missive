@@ -25,7 +25,7 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/mayurjivani/hearsay:latest
-            ghcr.io/mayurjivani/hearsay:${{ github.sha }}
+            ghcr.io/mayurjivani/missive:latest
+            ghcr.io/mayurjivani/missive:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

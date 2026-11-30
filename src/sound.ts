@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 export interface SoundPrefs { on: boolean; fx: number; music: number }
-const KEY = 'hearsay:sound';
+const KEY = 'missive:sound';
 let prefs: SoundPrefs = { on: false, fx: 0.7, music: 0.35, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 const listeners = new Set<() => void>();
 

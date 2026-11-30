@@ -51,7 +51,7 @@ describe('tokens and throttle', () => {
 });
 
 describe('accounts service', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hearsay-acc-'));
+  const dir = mkdtempSync(join(tmpdir(), 'missive-acc-'));
   const file = join(dir, 'accounts.json');
   beforeAll(() => A.load(file));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -101,7 +101,7 @@ describe('auth over HTTP', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('x-powered-by')).toBeNull();
     const set = r.headers.get('set-cookie')!;
-    expect(set).toMatch(/^hearsay_session=[\w-]{43};/);
+    expect(set).toMatch(/^missive_session=[\w-]{43};/);
     expect(set).toMatch(/HttpOnly/);
     expect(set).toMatch(/SameSite=Lax/);
     expect(set).not.toMatch(/Secure/);

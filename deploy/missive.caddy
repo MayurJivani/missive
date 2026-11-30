@@ -1,4 +1,4 @@
-http://hearsay.futile.studio {
+http://missive.futile.studio {
 	import common
 	# Every play must reach every player at once; do not buffer the socket.
 	reverse_proxy 127.0.0.1:4451 {

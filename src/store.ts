@@ -4,10 +4,10 @@ import type { StateMsg, PublicUser } from '../shared/protocol.ts';
 import type { CardName } from '../shared/cards.ts';
 
 function token() {
-  let t = localStorage.getItem('hearsay:token');
+  let t = localStorage.getItem('missive:token');
   if (!t) {
     t = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem('hearsay:token', t);
+    localStorage.setItem('missive:token', t);
   }
   return t;
 }
@@ -33,11 +33,11 @@ export const useStore = create<Store>((set, get) => ({
   state: null,
   connected: socket.connected,
   error: null,
-  name: localStorage.getItem('hearsay:name') ?? '',
+  name: localStorage.getItem('missive:name') ?? '',
   path: location.pathname,
   user: null,
   setName: (name) => {
-    localStorage.setItem('hearsay:name', name);
+    localStorage.setItem('missive:name', name);
     set({ name });
   },
   clearError: () => set({ error: null }),

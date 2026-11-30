@@ -9,7 +9,7 @@ const scrypt = (pw: string, salt: Buffer, len: number, o: ScryptOptions) =>
   new Promise<Buffer>((res, rej) => scryptCb(pw, salt, len, o, (e, k) => (e ? rej(e) : res(k))));
 const SCRYPT = { N: 16384, r: 8, p: 1 };
 
-export const SESSION_COOKIE = 'hearsay_session';
+export const SESSION_COOKIE = 'missive_session';
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 export const RESET_MINUTES = 60;
 
