@@ -321,7 +321,8 @@ describe('server: 5- and 6-player tables', () => {
     expect(drawn.length).toBeGreaterThanOrEqual(2);
     for (const b of others) {
       expect(game(b).players[idOf(mover)].hand).toEqual(drawn.map((c) => c.id));
-      const seen = JSON.stringify(b.last);
+      // the viewer's own notes may rightly name the card the mover held before (an earlier Priest, Baron or King)
+      const seen = JSON.stringify({ ...b.last, secret: { ...b.last!.secret, notes: [] } });
       for (const c of drawn) expect(seen).not.toContain(`{"id":${c.id},"card"`);
     }
     const turn = game(mover).turn;
