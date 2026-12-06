@@ -130,11 +130,9 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
           ) : null}
         </div>
       </div>
-      {!compact && (
-        <div className="mt-2 text-cream/80">
-          <DiscardTrail cards={player.discards} hidden={pending} />
-        </div>
-      )}
+      <div className={`${compact ? 'mt-1 max-w-[9rem]' : 'mt-2'} text-cream/80`}>
+        <DiscardTrail cards={player.discards} hidden={pending} />
+      </div>
     </Tag>
   );
 }
