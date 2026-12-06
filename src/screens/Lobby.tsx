@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../store.ts';
 import { play } from '../sound.ts';
-import { TOKENS_TO_WIN, MAX_PLAYERS } from '../../shared/cards.ts';
-import { Flourish, Corners, Icon, WaxSeal } from '../ui/ornaments.tsx';
+import { TOKENS_TO_WIN, MAX_PLAYERS, ORDER } from '../../shared/cards.ts';
+import { Flourish, Corners, Icon, WaxSeal, JoinQR } from '../ui/ornaments.tsx';
+import { CourtSheet } from '../table/CourtSheet.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { Card } from '../ui/Card.tsx';
 
 export function Lobby() {
   const { state, send, go } = useStore();
   const [copied, setCopied] = useState(false);
+  const [court, setCourt] = useState(false);
   if (!state) return null;
   const { room, me } = state;
   const isHost = room.hostId === me;
@@ -48,10 +50,14 @@ export function Lobby() {
           Send this code or the link to up to five friends. With {Math.max(n, 2)} players, the first to win
           <strong> {TOKENS_TO_WIN[Math.max(2, n)]} tokens of affection</strong> wins the Princess.
         </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <button className="btn btn-seal" onClick={invite}>
-            <Icon name="link" /> {copied ? 'Link copied' : 'Send an invitation'}
-          </button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-5">
+          <JoinQR url={link} className="w-32 h-32 shadow-md" />
+          <div className="flex flex-col items-center gap-2">
+            <button className="btn btn-seal" onClick={invite}>
+              <Icon name="link" /> {copied ? 'Link copied' : 'Send an invitation'}
+            </button>
+            <span className="text-sm text-ink/70">or scan the code with a phone</span>
+          </div>
         </div>
 
         <ul className="mt-8 grid grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label="Seats at the table">
@@ -109,6 +115,19 @@ export function Lobby() {
           )}
         </div>
       </section>
+
+      {/* while waiting: meet the court and read the rules */}
+      <section className="mx-auto mt-6 max-w-3xl text-center">
+        <h2 className="font-display text-3xl text-cream">While you wait, meet the court</h2>
+        <button className="mt-3 w-full overflow-x-auto no-scrollbar flex gap-2 justify-start sm:justify-center px-1 pb-2" onClick={() => { play('page'); setCourt(true); }} aria-label="See all twenty-one cards and their rules">
+          {ORDER.map((c) => <Card key={c} card={c} width={64} />)}
+        </button>
+        <div className="mt-3 flex flex-wrap justify-center gap-3">
+          <button className="btn btn-quiet" onClick={() => { play('page'); setCourt(true); }}><Icon name="deck" /> Every card's rule</button>
+          <button className="btn btn-quiet" onClick={() => { play('page'); go('/rules'); }}><Icon name="book" /> How to play</button>
+        </div>
+      </section>
+      <AnimatePresence>{court && <CourtSheet onClose={() => setCourt(false)} />}</AnimatePresence>
     </main>
   );
 }

@@ -112,11 +112,12 @@ function Slider({ label, value, disabled, onChange, onCommit }: { label: string;
 /** A book page for the reading screens: rules, the court, credits, your ledger. */
 export function BookPage({ title, sub, children, wide = false }: { title: string; sub?: string; children: ReactNode; wide?: boolean }) {
   const go = useStore((s) => s.go);
+  const fromRoom = useStore((s) => !!s.state?.room);
   return (
     <div className="min-h-dvh px-3 sm:px-6 py-4 sm:py-8">
       <nav className="mx-auto flex items-center justify-between" style={{ maxWidth: wide ? 1180 : 860 }}>
-        <button className="btn btn-quiet !min-h-10 !px-4 !text-sm" onClick={() => { play('page'); go('/'); }}>
-          <Icon name="back" className="w-4 h-4" /> Back to the cover
+        <button className="btn btn-quiet !min-h-10 !px-4 !text-sm" onClick={() => { play('page'); if (fromRoom) history.back(); else go('/'); }}>
+          <Icon name="back" className="w-4 h-4" /> {fromRoom ? 'Back to the room' : 'Back to the cover'}
         </button>
         <SoundButton />
       </nav>

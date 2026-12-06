@@ -1,8 +1,24 @@
-// A quick reference during play: every card and its rule.
+// A quick reference: every card and its rule. A sheet on phones, a docked side panel on wide screens.
 import { motion } from 'motion/react';
 import { CARDS, ORDER } from '../../shared/cards.ts';
 import { Card } from '../ui/Card.tsx';
 import { Icon } from '../ui/ornaments.tsx';
+
+export function CourtList({ small }: { small?: boolean }) {
+  return (
+    <ul className="grid gap-3">
+      {ORDER.map((c) => (
+        <li key={c} className="grid grid-cols-[auto_1fr] items-center gap-3 border-t border-dashed border-ink/20 pt-3">
+          <Card card={c} width={small ? 44 : 56} />
+          <div>
+            <p className={`font-display text-ink ${small ? 'text-lg' : 'text-xl'}`}>{CARDS[c].value} · {CARDS[c].title} <span className="font-label text-xs text-ink/60">×{CARDS[c].count}</span></p>
+            <p className={`text-ink/80 leading-snug ${small ? 'text-[13px]' : 'text-[.95rem]'}`}>{CARDS[c].text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function CourtSheet({ onClose }: { onClose: () => void }) {
   return (
@@ -13,22 +29,33 @@ export function CourtSheet({ onClose }: { onClose: () => void }) {
         initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }}
         className="paper sheet relative w-full sm:max-w-3xl max-h-[85dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl px-4 sm:px-8 py-6"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mb-2">
           <h2 className="font-display text-3xl text-ink">The court</h2>
           <button className="grid place-items-center w-11 h-11 rounded-full text-ink hover:bg-ink/5" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
-        <ul className="mt-4 grid gap-3">
-          {ORDER.map((c) => (
-            <li key={c} className="grid grid-cols-[auto_1fr] items-center gap-3 border-t border-dashed border-ink/20 pt-3">
-              <Card card={c} width={56} />
-              <div>
-                <p className="font-display text-xl text-ink">{CARDS[c].title} <span className="font-label text-sm text-ink/60">value {CARDS[c].value} · {CARDS[c].count} in the deck</span></p>
-                <p className="text-ink/80 text-[.95rem] leading-snug">{CARDS[c].text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <CourtList />
       </motion.section>
     </motion.div>
+  );
+}
+
+/** Wide screens: the court stays docked at the side of the table, collapsible to a tab. */
+export function CourtDock({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
+  return (
+    <aside className="hidden lg:block fixed right-3 top-16 bottom-3 z-20" aria-label="The twenty-one cards">
+      {open ? (
+        <motion.div initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="paper h-full w-72 overflow-y-auto rounded-2xl px-4 py-4 shadow-2xl">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="font-display text-2xl text-ink">The court</h2>
+            <button className="grid place-items-center w-9 h-9 rounded-full text-ink hover:bg-ink/5" onClick={() => setOpen(false)} aria-label="Hide the card list"><Icon name="close" className="w-4 h-4" /></button>
+          </div>
+          <CourtList small />
+        </motion.div>
+      ) : (
+        <button className="paper rounded-l-xl rounded-r-md px-2 py-4 shadow-xl text-ink font-label text-sm [writing-mode:vertical-rl]" onClick={() => setOpen(true)}>
+          The twenty-one cards
+        </button>
+      )}
+    </aside>
   );
 }

@@ -49,9 +49,11 @@ interface SeatProps {
   pending: Set<number>;
   revealed: PublicPlayer['discards'][number] | null;
   compact?: boolean;
+  /** The current player is in the Chancellor's keep step. */
+  choosing?: boolean;
 }
 
-export function Seat({ player, member, isCurrent, isHost, target, onPick, picked, pending, revealed, compact }: SeatProps) {
+export function Seat({ player, member, isCurrent, isHost, target, onPick, picked, pending, revealed, compact, choosing }: SeatProps) {
   const name = member?.name ?? 'Someone';
   const handIds = player.hand.filter((id) => !pending.has(id));
   const Tag = onPick ? motion.button : motion.div;
@@ -78,18 +80,22 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       </div>
       <Tokens won={player.tokens} target={target} size={compact ? 14 : 18} />
 
-      <div className="mt-2 flex items-end gap-2 min-h-[56px]">
-        <div className="relative flex" style={{ ['--cw' as string]: compact ? '40px' : '58px' }}>
-          <AnimatePresence mode="popLayout">
+      <div className="mt-2 flex items-center gap-3 min-h-[56px]">
+        {/* fixed-width fan so 1 to 3 held cards never spill out of the seat */}
+        <div
+          className="relative shrink-0"
+          style={{ ['--cw' as string]: compact ? '40px' : '54px', width: `calc(var(--cw) * ${1 + 0.35 * Math.max(handIds.length - 1, 0)})`, aspectRatio: 'auto', height: 'calc(var(--cw) * 1.4)' }}
+        >
+          <AnimatePresence>
             {handIds.map((id, i) => (
               <Card
                 key={id}
-                layoutId={`c-${id}`}
                 card={null}
                 label={`${name}'s hidden card`}
-                className={i ? '-ml-[60%]' : ''}
-                initial={{ opacity: 0, y: -30, rotate: -8 }}
-                animate={{ opacity: 1, y: 0, rotate: i ? 6 : -2 }}
+                className="!absolute top-0"
+                style={{ left: `calc(var(--cw) * ${0.35 * i})`, zIndex: i }}
+                initial={{ opacity: 0, y: -24 }}
+                animate={{ opacity: 1, y: 0, rotate: (i - (handIds.length - 1) / 2) * 6 }}
                 exit={{ opacity: 0, scale: 0.8 }}
               />
             ))}
@@ -112,7 +118,7 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
             )}
           </AnimatePresence>
         </div>
-        <div className="text-xs leading-tight">
+        <div className="text-xs leading-tight min-w-0">
           {player.out ? (
             <motion.span initial={{ scale: 1.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} className="inline-block font-label text-blush">
               out of the round
@@ -120,7 +126,7 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
           ) : player.protected ? (
             <span className="inline-flex items-center gap-1 font-label text-lavender"><Icon name="veil" className="w-4 h-4" /> protected</span>
           ) : isCurrent ? (
-            <span className="font-script text-xl text-champagne">is writing…</span>
+            <span className="font-script text-xl text-champagne whitespace-nowrap">{choosing ? 'is choosing a card to keep…' : 'is writing…'}</span>
           ) : null}
         </div>
       </div>

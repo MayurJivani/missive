@@ -91,6 +91,33 @@ export function Pile({ game, pending }: { game: PublicGame; pending: Set<number>
   );
 }
 
+/** The last few plays this round, newest first, so anyone who looked away can catch up. */
+export function Chronicle({ game, me, name, pending }: { game: PublicGame; me: string; name: (id: string) => string; pending: Set<number> }) {
+  const plays = game.log.filter((e): e is PlayEvent => e.kind === 'play' && !pending.has(e.card.id)).slice(-3).reverse();
+  return (
+    <ol className="basis-full sm:basis-auto sm:w-64 grid gap-1.5 text-left" aria-label="What just happened" aria-live="polite">
+      {!plays.length && <li className="font-script text-lg text-cream/50 text-center sm:text-left">No letters sent yet this round.</li>}
+      {plays.map((e, i) => {
+        const { line, aside } = tell(e, name, me);
+        return (
+          <motion.li
+            key={e.seq}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: i ? 0.6 : 1, x: 0 }}
+            className={`gap-2 items-start rounded-lg px-2 py-1.5 ${i ? 'hidden sm:flex' : 'flex bg-night/35'}`}
+          >
+            <Card card={e.card.card} width={26} className="!shadow-none mt-0.5" />
+            <span className="text-[13px] leading-snug text-cream">
+              {line}
+              {aside && <span className="block text-blush/90">{aside}</span>}
+            </span>
+          </motion.li>
+        );
+      })}
+    </ol>
+  );
+}
+
 interface MomentProps {
   e: PlayEvent;
   me: string;

@@ -4,13 +4,13 @@ import { useStore, playCard, keepCard } from '../store.ts';
 import { play } from '../sound.ts';
 import { CARDS } from '../../shared/cards.ts';
 import { Seat, Tokens, DiscardTrail } from '../table/Seat.tsx';
-import { Deck, Pile, Moment } from '../table/Stage.tsx';
+import { Deck, Pile, Moment, Chronicle } from '../table/Stage.tsx';
 import { Hand, Desk, ChancellorDesk, legalTargets, useTurnCue, type Choice } from '../table/Hand.tsx';
 import { RoundEnd, MatchEnd } from '../table/RoundEnd.tsx';
 import { usePacing } from '../table/story.ts';
 import { SoundButton } from '../ui/chrome.tsx';
 import { Icon } from '../ui/ornaments.tsx';
-import { CourtSheet } from '../table/CourtSheet.tsx';
+import { CourtSheet, CourtDock } from '../table/CourtSheet.tsx';
 
 const EMPTY: Choice = { card: null, target: null, guess: null };
 
@@ -23,6 +23,7 @@ export function Table() {
   const [busy, setBusy] = useState(false);
   const [intro, setIntro] = useState(true);
   const [court, setCourt] = useState(false);
+  const [dock, setDock] = useState(() => localStorage.getItem('missive:dock') !== '0');
 
   const name = (id: string) => room.members.find((m) => m.id === id)?.name ?? 'Someone';
   const others = rotateFrom(game.seats, me).filter((id) => id !== me);
@@ -64,7 +65,7 @@ export function Table() {
 
   return (
     <LayoutGroup>
-      <main className="relative min-h-dvh flex flex-col overflow-hidden">
+      <main className={`relative min-h-dvh flex flex-col overflow-hidden ${dock ? 'lg:pr-[19rem]' : 'lg:pr-12'}`}>
         {/* the frame: room, round, how close everyone is */}
         <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 pt-3">
           <div className="flex items-baseline gap-3 min-w-0">
@@ -94,6 +95,7 @@ export function Table() {
               compact={others.length > 2 || window.innerWidth < 640}
               onPick={targeting.includes(id) ? () => { play('tap'); setChoice({ ...choice, target: id }); } : undefined}
               picked={choice.target === id}
+              choosing={game.chancellor}
             />
           ))}
         </section>
@@ -102,6 +104,7 @@ export function Table() {
         <section className="felt relative z-0 mx-2 sm:mx-auto sm:w-[min(88vw,820px)] my-auto rounded-[40px] sm:rounded-[120px] px-4 py-5 sm:py-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 sm:gap-14" aria-label="The table">
           <Deck count={game.deckCount + (drawnTurn !== game.turn && drawnId != null && game.current === me ? 1 : 0)} removedHidden={game.removedHidden} faceUp={game.faceUp} onDraw={mustDraw ? () => { play('draw'); setDrawnTurn(game.turn); } : undefined} />
           <Pile game={game} pending={pacing.pendingIds} />
+          <Chronicle game={game} me={me} name={name} pending={pacing.pendingIds} />
           <AnimatePresence>
             {intro && starter?.kind === 'round' && (
               <motion.div
@@ -186,6 +189,7 @@ export function Table() {
         </AnimatePresence>
 
         <AnimatePresence>{court && <CourtSheet onClose={() => setCourt(false)} />}</AnimatePresence>
+        <CourtDock open={dock} setOpen={(o) => { setDock(o); localStorage.setItem('missive:dock', o ? '1' : '0'); }} />
       </main>
     </LayoutGroup>
   );

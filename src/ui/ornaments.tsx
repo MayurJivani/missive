@@ -1,5 +1,21 @@
 // Hand-drawn ornaments shared by every screen: flourishes, corners, wax seals, ribbons and line icons.
-import type { CSSProperties, ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import qrcode from 'qrcode-generator';
+
+/** Join link as round ink dots on paper; finder eyes stay solid so scanners lock on. */
+export function JoinQR({ url, className = '' }: { url: string; className?: string }) {
+  const qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q; }, [url]);
+  const n = qr.getModuleCount(), q = 2;
+  const eye = (r: number, c: number) => (r < 7 && (c < 7 || c >= n - 7)) || (r >= n - 7 && c < 7);
+  return (
+    <svg viewBox={`${-q} ${-q} ${n + 2 * q} ${n + 2 * q}`} className={`rounded-lg bg-cream ${className}`} role="img" aria-label={`QR code to join at ${url}`}>
+      <g fill="#4a2b45">
+        {Array.from({ length: n * n }, (_, i) => { const r = (i / n) | 0, c = i % n; return qr.isDark(r, c) && !eye(r, c) && <circle key={i} cx={c + 0.5} cy={r + 0.5} r={0.48} />; })}
+        {[[0, 0], [0, n - 7], [n - 7, 0]].map(([y, x]) => <g key={`${y}-${x}`}><path fillRule="evenodd" d={`M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z`} /><rect x={x + 2} y={y + 2} width={3} height={3} rx={0.6} /></g>)}
+      </g>
+    </svg>
+  );
+}
 
 /** A vine flourish used as a divider under headings. */
 export function Flourish({ className = '', color = 'currentColor' }: { className?: string; color?: string }) {

@@ -7,9 +7,10 @@ import { play as sfx } from '../sound.ts';
 
 export type PlayEvent = Extract<LogEvent, { kind: 'play' }>;
 
-/** How long one play holds the stage. Shorter when plays are queued, so a reconnect catches up fast. */
-const DWELL = 2600;
-const CATCH_UP = 1100;
+/** How long one play holds the stage: longer when there is more to take in. Shorter when several are queued (a reconnect). */
+const dwell = (e: PlayEvent) =>
+  e.out.length ? 5200 : ['guard', 'baron', 'prince', 'king'].includes(e.outcome.kind) ? 4600 : 3600;
+const CATCH_UP = 1500;
 
 export function usePacing(game: PublicGame) {
   const [queue, setQueue] = useState<PlayEvent[]>([]);
@@ -27,7 +28,7 @@ export function usePacing(game: PublicGame) {
   useEffect(() => {
     if (!current) return;
     sfx(soundFor(current));
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), queue.length > 1 ? CATCH_UP : DWELL);
+    const t = setTimeout(() => setQueue((q) => q.slice(1)), queue.length > 1 ? CATCH_UP : dwell(current));
     return () => clearTimeout(t);
   }, [current, queue.length]);
 
