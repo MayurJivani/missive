@@ -67,7 +67,7 @@ export function Table() {
     <LayoutGroup>
       <main className={`relative min-h-dvh flex flex-col overflow-hidden ${dock ? 'lg:pr-[19rem]' : 'lg:pr-12'}`}>
         {/* the frame: room, round, how close everyone is */}
-        <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 pt-3">
+        <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="flex items-baseline gap-3 min-w-0">
             <span className="font-display text-2xl sm:text-3xl text-cream shrink-0 whitespace-nowrap">Love Letter</span>
             <span className="font-label text-sm text-cream/70 truncate">Round {game.round} · first to {game.target} · room {room.code}</span>
@@ -122,14 +122,14 @@ export function Table() {
         </section>
 
         {/* you */}
-        <section className="relative z-10 pb-4 pt-3 px-2" aria-label="Your hand">
+        <section className="relative z-10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 px-2" aria-label="Your hand">
           {seated && (
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mb-3 text-cream/85">
               <span className={`font-display text-xl ${myTurn ? 'text-champagne' : ''}`}>{mine.out ? 'You are out of this round' : myTurn ? (game.chancellor ? 'Your turn: keep one card' : mustDraw ? 'Your turn: tap the deck to draw' : 'Your turn: choose a card to play') : game.phase === 'turn' ? `${name(game.current)} ${game.chancellor ? 'is consulting the Chancellor…' : 'is writing…'}` : ''}</span>
               <Tokens won={mine.tokens} target={game.target} size={18} />
               {mine.protected && <span className="inline-flex items-center gap-1 font-label text-lavender"><Icon name="veil" className="w-4 h-4" /> protected</span>}
               {targeting.includes(me) && (
-                <button className={`btn !min-h-9 !py-1 ${choice.target === me ? 'btn-seal' : 'btn-quiet'}`} onClick={() => setChoice({ ...choice, target: me })}>Choose yourself</button>
+                <button className={`btn !min-h-11 !py-1 ${choice.target === me ? 'btn-seal' : 'btn-quiet'}`} onClick={() => setChoice({ ...choice, target: me })}>Choose yourself</button>
               )}
               <DiscardTrail cards={mine.discards} hidden={pacing.pendingIds} />
             </div>

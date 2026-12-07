@@ -14,7 +14,7 @@ export function Toast() {
     return () => clearTimeout(t);
   }, [error, clearError]);
   return (
-    <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 pointer-events-none" aria-live="assertive">
+    <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4 pointer-events-none" aria-live="assertive">
       <AnimatePresence>
         {error && (
           <motion.button

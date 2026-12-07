@@ -45,8 +45,8 @@ export function Collection() {
 
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-50 grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button className="absolute inset-0 bg-night/80 cursor-default" onClick={() => setOpen(null)} aria-label="Close" />
+          <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <button className="fixed inset-0 bg-night/80 cursor-default" onClick={() => setOpen(null)} aria-label="Close" />
             <div role="dialog" aria-modal="true" aria-label={CARDS[open].title} className="relative flex flex-col sm:flex-row items-center gap-6 max-w-3xl">
               <Card layoutId={`col-${open}`} card={open} style={{ ['--cw' as string]: 'min(78vw, 320px)' } as never} />
               <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.15 }} className="paper rounded-xl p-6 max-w-sm shadow-2xl">

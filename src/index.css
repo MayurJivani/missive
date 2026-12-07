@@ -116,6 +116,7 @@ body {
 
 .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(230 211 172 / .5); }
 .link:hover { text-decoration-color: var(--color-champagne); }
+button.link { min-height: 44px; }
 
 /* ---------- playing cards ---------- */
 .card {

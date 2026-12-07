@@ -21,7 +21,7 @@ export function Hand({ hand, canAct, countess, choice, setChoice }: {
   hand: CardInst[]; canAct: boolean; countess: boolean; choice: Choice; setChoice: (c: Choice) => void;
 }) {
   return (
-    <div className="flex justify-center items-end gap-3 sm:gap-6" style={{ ['--cw' as string]: 'clamp(110px, min(36vw, 20dvh), 168px)' }}>
+    <div className="flex justify-center items-end gap-3 sm:gap-6" style={{ ['--cw' as string]: 'clamp(80px, min(36vw, 20dvh), 168px)' }}>
       <AnimatePresence mode="popLayout" initial={false}>
         {hand.map((c, i) => (
           <HandCard
@@ -130,7 +130,7 @@ export function Desk({ game, me, choice, setChoice, name, onSend, busy }: {
               className={`rounded-md ${choice.guess === c ? 'ring-2 ring-rose-deep ring-offset-2 ring-offset-paper' : ''}`}
               onClick={() => { play('tap'); setChoice({ ...choice, guess: c }); }}
             >
-              <Card card={c} width={60} />
+              <Card card={c} width="min(60px, 14.5vw)" />
             </motion.button>
           ))}
         </div>

@@ -31,7 +31,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
-      <div className="desk min-h-dvh" style={{ perspective: 2200 }}>
+      <div className="desk min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" style={{ perspective: 2200 }}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={key}

@@ -27,7 +27,7 @@ export function CourtSheet({ onClose }: { onClose: () => void }) {
       <motion.section
         role="dialog" aria-modal="true" aria-label="The court"
         initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }}
-        className="paper sheet relative w-full sm:max-w-3xl max-h-[85dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl px-4 sm:px-8 py-6"
+        className="paper sheet relative w-full sm:max-w-3xl max-h-[85dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl px-4 sm:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-display text-3xl text-ink">The court</h2>
@@ -47,7 +47,7 @@ export function CourtDock({ open, setOpen }: { open: boolean; setOpen: (o: boole
         <motion.div initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="paper h-full w-72 overflow-y-auto rounded-2xl px-4 py-4 shadow-2xl">
           <div className="flex items-center justify-between mb-1">
             <h2 className="font-display text-2xl text-ink">The court</h2>
-            <button className="grid place-items-center w-9 h-9 rounded-full text-ink hover:bg-ink/5" onClick={() => setOpen(false)} aria-label="Hide the card list"><Icon name="close" className="w-4 h-4" /></button>
+            <button className="grid place-items-center w-11 h-11 rounded-full text-ink hover:bg-ink/5" onClick={() => setOpen(false)} aria-label="Hide the card list"><Icon name="close" className="w-4 h-4" /></button>
           </div>
           <CourtList small />
         </motion.div>

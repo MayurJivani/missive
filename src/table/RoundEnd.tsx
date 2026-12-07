@@ -59,10 +59,10 @@ export function RoundEnd({ game, me, name }: { game: PublicGame; me: string; nam
         )}
 
         {r.removed && (
-          <p className="mt-4 flex items-center justify-center gap-3 text-ink/80">
+          <div className="mt-4 flex items-center justify-center gap-3 text-ink/80">
             <Card card={r.removed.card} width={44} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 1.2 }} />
             The card set aside was the {CARDS[r.removed.card].title}.
-          </p>
+          </div>
         )}
 
         <ul className="mt-6 grid gap-2 text-left">

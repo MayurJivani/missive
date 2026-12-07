@@ -63,14 +63,14 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       onClick={onPick}
       aria-pressed={onPick ? !!picked : undefined}
       aria-label={onPick ? `Choose ${name}` : undefined}
-      className={`relative rounded-2xl text-left transition-colors ${compact ? 'p-2' : 'p-3'} ${
+      className={`relative rounded-2xl text-left transition-colors ${compact ? 'p-2 flex-1 min-w-0 max-w-[10rem]' : 'p-3'} ${
         picked ? 'bg-champagne/25 ring-2 ring-champagne' : onPick ? 'bg-cream/10 ring-2 ring-champagne/50 hover:bg-cream/15' : isCurrent ? 'bg-cream/10' : ''
       } ${player.out ? 'opacity-70' : ''}`}
       animate={onPick && !picked ? { y: [0, -3, 0] } : { y: 0 }}
       transition={onPick && !picked ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
     >
-      <div className="flex items-center gap-2">
-        <span className={`font-display ${compact ? 'text-lg' : 'text-2xl'} text-cream truncate max-w-[10ch]`}>{name}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <span className={`font-display ${compact ? 'text-base sm:text-lg min-w-0' : 'text-2xl'} text-cream truncate max-w-[10ch]`}>{name}</span>
         {isHost && <Icon name="crown" className="w-4 h-4 text-champagne shrink-0" />}
         {member && !member.connected && (
           <span className="inline-flex items-center gap-1 text-xs text-blush italic" title="Disconnected">
@@ -80,11 +80,12 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       </div>
       <Tokens won={player.tokens} target={target} size={compact ? 14 : 18} />
 
-      <div className="mt-2 flex items-center gap-3 min-h-[56px]">
+      {/* compact seats stack the status under the cards so a full table fits one row */}
+      <div className={`mt-2 flex min-h-[56px] ${compact ? 'flex-col items-start gap-1' : 'items-center gap-3'}`}>
         {/* fixed-width fan so 1 to 3 held cards never spill out of the seat */}
         <div
           className="relative shrink-0"
-          style={{ ['--cw' as string]: compact ? '40px' : '54px', width: `calc(var(--cw) * ${1 + 0.35 * Math.max(handIds.length - 1, 0)})`, aspectRatio: 'auto', height: 'calc(var(--cw) * 1.4)' }}
+          style={{ ['--cw' as string]: compact ? '34px' : '54px', width: `calc(var(--cw) * ${1 + 0.35 * Math.max(handIds.length - 1, 0)})`, aspectRatio: 'auto', height: 'calc(var(--cw) * 1.4)' }}
         >
           <AnimatePresence>
             {handIds.map((id, i) => (
@@ -102,7 +103,7 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
           </AnimatePresence>
           {revealed && !pending.has(revealed.id) && (
             <motion.div initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} className="relative">
-              <Card card={revealed.card} width={compact ? 40 : 58} dim />
+              <Card card={revealed.card} width={compact ? 34 : 58} dim />
             </motion.div>
           )}
           {/* the Handmaid's veil */}
@@ -124,13 +125,13 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
               out of the round
             </motion.span>
           ) : player.protected ? (
-            <span className="inline-flex items-center gap-1 font-label text-lavender"><Icon name="veil" className="w-4 h-4" /> protected</span>
+            <span className="inline-flex flex-wrap items-center gap-1 font-label text-lavender"><Icon name="veil" className="w-4 h-4" /> protected</span>
           ) : isCurrent ? (
-            <span className="font-script text-xl text-champagne whitespace-nowrap">{choosing ? 'is choosing a card to keep…' : 'is writing…'}</span>
+            <span className={`font-script text-champagne ${compact ? 'text-base' : 'text-xl whitespace-nowrap'}`}>{choosing ? 'is choosing a card to keep…' : 'is writing…'}</span>
           ) : null}
         </div>
       </div>
-      <div className={`${compact ? 'mt-1 max-w-[9rem]' : 'mt-2'} text-cream/80`}>
+      <div className={`${compact ? 'mt-1' : 'mt-2'} text-cream/80`}>
         <DiscardTrail cards={player.discards} hidden={pending} />
       </div>
     </Tag>
