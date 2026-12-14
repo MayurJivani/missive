@@ -73,7 +73,7 @@ body {
   background-image:
     radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.55), transparent 60%),
     radial-gradient(ellipse at 80% 90%, rgb(216 161 164 / 0.16), transparent 55%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .29 0 0 0 0 .17 0 0 0 0 .27 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    url("/art/grain.webp"); /* baked by npm run art: a live feTurbulence here re-rendered on every card repaint */
   color: var(--color-ink);
 }
 
@@ -151,8 +151,17 @@ button.link { min-height: 44px; }
   body { font-size: 16px; }
 }
 
+.petal { animation: petal-fall linear infinite; will-change: transform; }
+@keyframes petal-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(var(--sway), 38vh) rotate(106deg); }
+  66% { transform: translate(calc(var(--sway) * -.5), 76vh) rotate(212deg); }
+  100% { transform: translate(calc(var(--sway) / 3), 115vh) rotate(320deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .petal { display: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

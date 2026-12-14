@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "e2e": "node scripts/e2e.mjs",
-    "og": "tsx scripts/og.tsx"
+    "og": "tsx scripts/og.tsx",
+    "art": "tsx scripts/art.tsx"
   },
   "dependencies": {
     "@fontsource-variable/alegreya": "^5.1.0",

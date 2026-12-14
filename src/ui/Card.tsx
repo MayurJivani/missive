@@ -1,7 +1,6 @@
 import { motion, type HTMLMotionProps } from 'motion/react';
 import type { CSSProperties } from 'react';
 import { CARDS, type CardName } from '../../shared/cards.ts';
-import { Portrait, CardBackArt } from '../art/portraits.tsx';
 
 /** Each courtier's lead colour, used by the frame, ribbon and seal. */
 export const LEAD: Record<CardName, { frame: string; ribbon: string; seal: 'rose' | 'lavender' | 'sage' | 'blue' }> = {
@@ -45,7 +44,7 @@ export function Card({ card, width, selected, dim, label, className = '', style,
 function Back() {
   return (
     <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
-      <CardBackArt className="w-full h-full block" />
+      <img src="/art/back.webp" alt="" draggable={false} className="w-full h-full block" />
     </div>
   );
 }
@@ -67,7 +66,7 @@ function Face({ card, selected }: { card: CardName; selected?: boolean }) {
           boxShadow: `0 0 0 1.5px ${lead.frame}, 0 0 0 3.5px #f3e9d8, 0 0 0 4.5px ${lead.frame}88`,
         }}
       >
-        <Portrait card={card} className="w-full h-full block" />
+        <img src={`/art/${card}.webp`} alt="" draggable={false} className="w-full h-full block object-cover" />
         {card === 'princess' && (
           <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 15%, rgb(255 244 230 / .35), transparent 60%)' }} />
         )}

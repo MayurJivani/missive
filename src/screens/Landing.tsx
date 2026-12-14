@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useStore } from '../store.ts';
 import { play } from '../sound.ts';
-import { PrincessHero } from '../art/portraits.tsx';
 import { Flourish, Corners, Icon } from '../ui/ornaments.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { PetalFall, useBurst } from '../ui/petals.tsx';
@@ -61,7 +60,7 @@ export function Landing() {
             whileHover={{ y: -4 }}
             aria-label="The Princess, holding a sealed love letter"
           >
-            <PrincessHero className="w-full h-auto drop-shadow-[0_24px_30px_rgba(20,8,18,.55)]" />
+            <img src="/art/hero.webp" alt="" width={480} height={640} className="w-full h-auto drop-shadow-[0_24px_30px_rgba(20,8,18,.55)]" />
             {sigh && (
               <motion.span
                 key={sigh}

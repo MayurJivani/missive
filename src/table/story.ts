@@ -10,10 +10,17 @@ export type PlayEvent = Extract<LogEvent, { kind: 'play' }>;
 /** How long one play holds the stage: longer when there is more to take in. Shorter when several are queued (a reconnect). */
 const dwell = (e: PlayEvent) =>
   e.out.length ? 5200 : ['guard', 'baron', 'prince', 'king'].includes(e.outcome.kind) ? 4600 : 3600;
-const CATCH_UP = 1500;
+const CATCH_UP = 1800;
+/** A beat of quiet after each moment, so one scene leaves before the next arrives. */
+const BREATH = 550;
 
 export function usePacing(game: PublicGame) {
   const [queue, setQueue] = useState<PlayEvent[]>([]);
+  // counters, not a flag: a skip batched with the breath's end must still start a fresh breath
+  const [ended, setEnded] = useState(0);
+  const [rested, setRested] = useState(0);
+  const rest = ended !== rested;
+  const next = () => { setQueue((q) => q.slice(1)); setEnded((n) => n + 1); };
   const seen = useRef<number | null>(null);
 
   useEffect(() => {
@@ -24,11 +31,17 @@ export function usePacing(game: PublicGame) {
     if (fresh.length) setQueue((q) => [...q, ...fresh]);
   }, [game.log]);
 
-  const current = queue[0] ?? null;
+  useEffect(() => {
+    if (ended === rested) return;
+    const t = setTimeout(() => setRested(ended), BREATH);
+    return () => clearTimeout(t);
+  }, [ended, rested]);
+
+  const current = rest ? null : queue[0] ?? null;
   useEffect(() => {
     if (!current) return;
     sfx(soundFor(current));
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), queue.length > 1 ? CATCH_UP : dwell(current));
+    const t = setTimeout(next, queue.length > 1 ? CATCH_UP : dwell(current));
     return () => clearTimeout(t);
   }, [current, queue.length]);
 
@@ -36,8 +49,8 @@ export function usePacing(game: PublicGame) {
     current,
     /** Card ids still waiting to be told: they stay off the discard rows until their moment. */
     pendingIds: new Set(queue.map((e) => e.card.id)),
-    skip: () => setQueue((q) => q.slice(1)),
-    calm: queue.length === 0,
+    skip: next,
+    calm: queue.length === 0 && !rest,
   };
 }
 

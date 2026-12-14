@@ -30,7 +30,7 @@ export function App() {
   else { key = '/'; screen = <Landing />; }
 
   return (
-    <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+    <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 200, damping: 28 }}>
       <div className="desk min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" style={{ perspective: 2200 }}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -40,7 +40,7 @@ export function App() {
             // the cover swings open like a book; every other page turns in from the right
             initial={{ opacity: 0, rotateY: key === '/' ? 0 : 8, x: key === '/' ? 0 : 24 }}
             animate={{ opacity: 1, rotateY: 0, x: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
-            exit={key === '/' ? { rotateY: -75, opacity: 0, transition: { duration: 0.55, ease: [0.6, 0, 0.8, 0.4] } } : { opacity: 0, transition: { duration: 0.18 } }}
+            exit={key === '/' ? { rotateY: -75, opacity: 0, transition: { duration: 0.55, ease: [0.6, 0, 0.8, 0.4] } } : { opacity: 0, transition: { duration: 0.26, ease: 'easeOut' } }}
           >
             {screen}
           </motion.div>

@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { CARDS } from '../../shared/cards.ts';
 import type { PublicGame } from '../../shared/engine.ts';
 import { Card } from '../ui/Card.tsx';
-import { Portrait } from '../art/portraits.tsx';
 import { Flourish, WaxSeal, Corners } from '../ui/ornaments.tsx';
 import { PetalFall } from '../ui/petals.tsx';
 import { Tokens } from './Seat.tsx';
@@ -22,7 +21,7 @@ export function RoundEnd({ game, me, name }: { game: PublicGame; me: string; nam
 
   return (
     <motion.div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto px-3 py-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="absolute inset-0 bg-night/75 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-night/80" />
       <motion.section
         initial={{ y: 40, rotateX: 12, opacity: 0 }} animate={{ y: 0, rotateX: 0, opacity: 1 }} transition={{ delay: 0.1, type: 'spring', stiffness: 160, damping: 22 }}
         className="paper relative w-full max-w-2xl rounded-2xl px-5 sm:px-10 py-8 text-center shadow-2xl"
@@ -130,7 +129,7 @@ export function MatchEnd({ game, me, name, isHost, onRematch, onLobby, onLeave }
             style={{ aspectRatio: '5 / 6', borderRadius: '50% 50% 6px 6px / 38% 38% 6px 6px', boxShadow: '0 0 0 2px #c98a99, 0 0 0 6px #f3e9d8, 0 0 0 7px #c98a9988, 0 20px 40px -16px rgb(46 26 44 / .6)' }}
             initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ delay: 0.3, duration: 0.8 }}
           >
-            <Portrait card="princess" className="w-full h-full block" />
+            <img src="/art/princess.webp" alt="" className="w-full h-full block object-cover" />
           </motion.div>
           <div className="text-center sm:text-left">
             <p className="font-script text-3xl text-rose-deep">and so the letter was answered</p>

@@ -20,7 +20,8 @@ export function Deck({ count, removedHidden, faceUp, onDraw }: { count: number; 
           aria-label={onDraw ? 'Draw a card from the deck' : `The deck, ${count} cards`}
           className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default"
           style={{ ['--cw' as string]: 'clamp(48px, min(9vw, 9vh), 80px)' }}
-          animate={onDraw ? { y: [0, -6, 0], boxShadow: ['0 0 0 0 rgb(230 211 172 / 0)', '0 0 0 6px rgb(230 211 172 / .45)', '0 0 0 0 rgb(230 211 172 / 0)'] } : { y: 0, boxShadow: '0 0 0 0 rgb(230 211 172 / 0)' }}
+          // a steady ring rather than a pulsing one: animating box-shadow repaints every frame
+          animate={onDraw ? { y: [0, -6, 0], boxShadow: '0 0 0 4px rgb(230 211 172 / .45)' } : { y: 0, boxShadow: '0 0 0 0 rgb(230 211 172 / 0)' }}
           transition={onDraw ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
           whileHover={onDraw ? { scale: 1.05 } : undefined}
           whileTap={onDraw ? { scale: 0.96 } : undefined}
@@ -137,7 +138,7 @@ export function Moment({ e, me, name, notes, onSkip }: MomentProps) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}
       onClick={onSkip}
     >
-      <div className="absolute inset-0 bg-night/55 backdrop-blur-[2px]" />
+      <div className="absolute inset-0 bg-night/65" />
       <div className="relative flex flex-col items-center text-center max-w-xl" aria-live="polite">
         <div className="flex items-center gap-4 sm:gap-8">
           <Card

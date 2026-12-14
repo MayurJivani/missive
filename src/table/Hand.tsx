@@ -60,7 +60,7 @@ function HandCard({ c, i, n, selected, canAct, blocked, onPick }: { c: CardInst;
       animate={{ y: selected ? -30 : 0, x: 0, rotate: selected ? 0 : fan, opacity: 1, scale: selected ? 1.05 : 1 }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
       whileHover={canAct && !selected ? { y: -14, rotate: 0 } : undefined}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+      transition={{ type: 'spring', stiffness: 240, damping: 28 }}
     >
       <motion.div animate={shake}>
         <Card layoutId={`c-${c.id}`} card={c.card} selected={selected} dim={blocked && canAct} style={{ boxShadow: selected ? 'var(--shadow-lift)' : undefined }} />

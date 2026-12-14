@@ -22,15 +22,14 @@ export function PetalFall({ count = 12 }: { count?: number }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {petals.map((p, i) => (
-        <motion.div
+        // CSS keyframes run on the compositor; the old JS loop woke the main thread every frame forever
+        <div
           key={i}
-          className="absolute -top-8"
-          style={{ left: `${p.left}%` }}
-          animate={{ y: ['0vh', '115vh'], x: [0, p.sway, -p.sway / 2, p.sway / 3], rotate: [0, 160, 320] }}
-          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+          className="petal absolute -top-8"
+          style={{ left: `${p.left}%`, ['--sway' as string]: `${p.sway}px`, animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s` }}
         >
           <Petal size={p.size} color={p.color} />
-        </motion.div>
+        </div>
       ))}
     </div>
   );
