@@ -118,6 +118,38 @@ body {
 .link:hover { text-decoration-color: var(--color-champagne); }
 button.link { min-height: 44px; }
 
+/* ---------- Futile Club: an envelope sealed with Nil the cat ---------- */
+.club-letter {
+  position: relative; display: flex; align-items: center; gap: .9rem;
+  min-height: 60px; padding: .5rem 1.1rem .5rem 14px;
+  background: linear-gradient(100deg, #f6ecdb, var(--color-cream) 40%);
+  color: var(--color-ink); text-decoration: none;
+  border: 1.5px solid rgb(74 43 69 / .28); border-radius: 6px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, var(--shadow-card);
+  transition: transform .2s var(--ease-out-soft), box-shadow .2s var(--ease-out-soft), border-color .2s;
+}
+.club-flap { position: absolute; left: 0; top: 0; width: 40px; height: 100%; overflow: visible; }
+.club-flap path { fill: rgb(230 211 172 / .35); stroke: rgb(74 43 69 / .3); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.club-seal {
+  position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7a4a70, var(--color-ink) 55%, var(--color-night));
+  box-shadow: 0 0 0 2px #ff2d87, 0 3px 6px -1px rgb(74 43 69 / .45), inset 0 -2px 3px rgb(0 0 0 / .35);
+  transition: transform .25s var(--ease-out-soft);
+}
+.club-seal svg { overflow: visible; }
+.nil-star { transform-box: fill-box; transform-origin: center; transition: rotate .6s var(--ease-out-soft); }
+a.club-letter:hover { transform: translateY(-2px) rotate(-.4deg); border-color: var(--color-seal); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, var(--shadow-lift), 0 10px 22px -10px rgb(255 45 135 / .55); }
+a.club-letter:hover .club-seal { transform: rotate(-12deg) scale(1.06); }
+a.club-letter:hover .nil-star { rotate: 144deg; }
+a.club-letter:active { transform: translateY(1px) scale(.985); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 2px 4px rgb(46 26 44 / .3); }
+a.club-letter:active .club-seal { transform: scale(.9); }
+a.club-letter:focus-visible { outline: 3px solid #ff2d87; outline-offset: 3px; border-radius: 6px; }
+.club-letter.is-signed { box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset; }
+@media (prefers-reduced-motion: reduce) {
+  a.club-letter:hover, a.club-letter:active, a.club-letter:hover .club-seal, a.club-letter:active .club-seal { transform: none; }
+  a.club-letter:hover .nil-star { rotate: none; }
+}
+
 /* ---------- playing cards ---------- */
 .card {
   width: var(--cw);

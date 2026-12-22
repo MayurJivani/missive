@@ -22,6 +22,7 @@ export const env = {
   PORT: int('PORT', 4451, 1, 65535),
   DATA_DIR: e.DATA_DIR || 'data',
   PUBLIC_URL,
+  CLUB_URL: e.CLUB_URL || undefined,
   BREVO_API_KEY: e.BREVO_API_KEY || '',
   MAIL_FROM: e.MAIL_FROM || 'Love Letter <hello@futile.studio>',
   ROUND_PAUSE_MS: int('ROUND_PAUSE_MS', 9000),

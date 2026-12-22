@@ -6,6 +6,7 @@ import { Flourish, Corners, Icon } from '../ui/ornaments.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { PetalFall, useBurst } from '../ui/petals.tsx';
 import { KnockListen, QrScanner } from '../ui/join.tsx';
+import { ClubLetter } from '../ui/club.tsx';
 
 const SIGHS = [
   'The Princess blushes.',
@@ -90,6 +91,7 @@ export function Landing() {
               className="paper mt-6 rounded-xl p-4 sm:p-5 text-left max-w-md mx-auto lg:mx-0 shadow-xl"
               onSubmit={(e) => { e.preventDefault(); void (code.trim() ? join() : create()); }}
             >
+              <ClubLetter className="mb-4" />
               <label className="block font-label text-ink text-sm" htmlFor="name">Sign your letter</label>
               <input
                 id="name" className="field mt-1 font-script !text-2xl" placeholder="your name" maxLength={16}

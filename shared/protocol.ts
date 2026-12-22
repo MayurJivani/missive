@@ -25,5 +25,5 @@ export interface StateMsg {
 
 export type Ack = (r: { ok: boolean; error?: string; code?: string }) => void;
 
-export interface PublicUser { id: string; email: string; name: string; stats: Stats }
+export interface PublicUser { id: string; email: string; name: string; stats: Stats; club: boolean }
 export interface Stats { matches: number; wins: number; rounds: number; tokens: number }

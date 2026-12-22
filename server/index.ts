@@ -7,6 +7,8 @@ import { env } from './env.ts';
 import * as R from './rooms.ts';
 import * as A from './accounts.ts';
 import { authRoutes } from './auth-routes.ts';
+import { clubRoutes } from './club.ts';
+import { createClubSso } from './club-sso.js';
 import { createMailer } from './mail/mailer.js';
 import { nextRound } from '../shared/engine.ts';
 import type { Ack } from '../shared/protocol.ts';
@@ -20,6 +22,8 @@ app.disable('x-powered-by');
 app.get('/health', (_req, res) => res.send('ok'));
 const mailer = createMailer({ apiKey: env.BREVO_API_KEY, from: env.MAIL_FROM, app: 'Love Letter' });
 app.use('/api/auth', authRoutes({ mailer, publicUrl: env.PUBLIC_URL, trustProxy: env.TRUST_PROXY }));
+// without PUBLIC_URL (dev) Club returns to the Vite origin, which proxies /auth/club here
+app.use(clubRoutes(createClubSso({ client: 'love-letter', publicUrl: env.PUBLIC_URL || 'http://localhost:5173', clubUrl: env.CLUB_URL })));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 const dist = resolve('dist');
 if (existsSync(dist)) {

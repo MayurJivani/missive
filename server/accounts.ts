@@ -13,7 +13,7 @@ export const SESSION_COOKIE = 'missive_session';
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 export const RESET_MINUTES = 60;
 
-export interface User { id: string; email: string; name: string; passwordHash: string; stats: Stats; created: number }
+export interface User { id: string; email: string; name: string; passwordHash: string; stats: Stats; created: number; clubSub?: string }
 interface Token { hash: string; userId: string; expires: number }
 interface Db { users: User[]; sessions: Token[]; resets: Token[] }
 
@@ -88,7 +88,7 @@ export function sameOrigin(origin: unknown, host: unknown) {
   try { return typeof origin === 'string' && new URL(origin).host === host; } catch { return false; }
 }
 
-export const publicUser = (u: User): PublicUser => ({ id: u.id, email: u.email, name: u.name, stats: u.stats });
+export const publicUser = (u: User): PublicUser => ({ id: u.id, email: u.email, name: u.name, stats: u.stats, club: !!u.clubSub });
 
 // ---------- store ----------
 // shortcut: flat JSON file rewritten on every change; move to Postgres past a few thousand accounts.
@@ -184,6 +184,20 @@ export async function resetPassword(token: unknown, password: unknown, now = Dat
   db.sessions = db.sessions.filter((t) => t.userId !== u.id);
   db.resets = db.resets.filter((t) => t.userId !== u.id);
   return { user: u, token: createSession(u.id, now) };
+}
+
+/** SSO.md case 1: the account linked to this Club player, else the one signed in here, else the one with
+ *  Club's verified email, else a new passwordless one. Signs in to it. */
+export function clubSignIn(p: { sub: string; email: string; name: string | null }, me: User | null) {
+  const email = cleanEmail(p.email);
+  let u = db.users.find((x) => x.clubSub === p.sub) ?? [me, userByEmail(email)].find((x) => x && !x.clubSub) ?? null;
+  if (!u) {
+    if (userByEmail(email)) fail('That email belongs to an account linked to another Club player.');
+    u = { id: randomBytes(8).toString('hex'), email, name: cleanAccountName(p.name) || email.split('@')[0].slice(0, 16), passwordHash: '', stats: { matches: 0, wins: 0, rounds: 0, tokens: 0 }, created: Date.now() };
+    db.users.push(u);
+  }
+  u.clubSub = p.sub;
+  return { user: u, token: createSession(u.id) };
 }
 
 export function credit(userId: string, { won, tokens }: { won: boolean; tokens: number }) {

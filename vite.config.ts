@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/socket.io': { target: 'http://localhost:4451', ws: true },
       '/api': { target: 'http://localhost:4451' },
+      '/auth/club': { target: 'http://localhost:4451' },
     },
   },
   test: { include: ['tests/**/*.test.ts'] },

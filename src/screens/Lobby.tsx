@@ -8,6 +8,7 @@ import { CourtSheet } from '../table/CourtSheet.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { Card } from '../ui/Card.tsx';
 import { KnockAnnounce } from '../ui/join.tsx';
+import { ClubLetter } from '../ui/club.tsx';
 
 export function Lobby() {
   const { state, send, go } = useStore();
@@ -151,7 +152,8 @@ export function JoinByLink({ code }: { code: string }) {
         <p className="font-script text-3xl text-rose-deep">A letter arrived for you</p>
         <h1 className="font-display text-4xl text-ink mt-1">Room {code}</h1>
         <Flourish className="w-48 mx-auto mt-2 text-lavender-deep" />
-        <label className="block mt-6 font-label text-ink text-sm text-left" htmlFor="jname">Sign your name</label>
+        <ClubLetter join className="mt-6" />
+        <label className="block mt-5 font-label text-ink text-sm text-left" htmlFor="jname">Sign your name</label>
         <input id="jname" className="field mt-1 font-script !text-2xl" placeholder="your name" maxLength={16} value={display} onChange={(e) => setName(e.target.value)} autoFocus />
         <button className="btn btn-seal w-full mt-4" disabled={busy || !connected || !display.trim()}>Take a seat</button>
         <button type="button" className="mt-4 text-ink/70 link text-sm" onClick={() => go('/')}>Back to the cover</button>

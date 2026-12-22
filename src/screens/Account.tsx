@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useStore, api } from '../store.ts';
 import { BookPage } from '../ui/chrome.tsx';
 import { WaxSeal } from '../ui/ornaments.tsx';
+import { ClubLetter } from '../ui/club.tsx';
 import { play } from '../sound.ts';
 import type { PublicUser } from '../../shared/protocol.ts';
 
@@ -27,6 +28,7 @@ function Ledger({ user, onOut }: { user: PublicUser; onOut: () => void }) {
           </div>
         ))}
       </dl>
+      <ClubLetter className="max-w-sm mx-auto mt-6" />
       <p className="text-center text-ink/70 mt-6">Signed in as {user.email}. Your name fills in by itself when you join a room.</p>
       <div className="text-center mt-4"><button className="btn btn-ink" onClick={onOut}>Sign out</button></div>
     </BookPage>
@@ -75,6 +77,7 @@ function SignIn() {
         </div>
       ) : (
         <form className="max-w-sm mx-auto grid gap-4 text-ink" onSubmit={submit} noValidate>
+          <ClubLetter />
           {mode === 'up' && (
             <label className="grid gap-1"><span className="font-label text-sm">Your name at the table</span>
               <input className="field" required maxLength={16} value={name} onChange={(e) => setNameField(e.target.value)} autoComplete="nickname" />
