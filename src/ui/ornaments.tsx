@@ -106,7 +106,7 @@ export function Ribbon({ children, className = '', color = '#4a2b45' }: { childr
   );
 }
 
-type IconName = 'veil' | 'quill' | 'eye' | 'scales' | 'swap' | 'sound' | 'mute' | 'close' | 'crown' | 'link' | 'away' | 'deck' | 'book' | 'heart' | 'gear' | 'back';
+type IconName = 'veil' | 'quill' | 'eye' | 'scales' | 'swap' | 'sound' | 'mute' | 'close' | 'crown' | 'link' | 'away' | 'deck' | 'book' | 'heart' | 'gear' | 'back' | 'qr';
 /** Line icons in one stroke weight, drawn for this edition. */
 export function Icon({ name, className = 'w-5 h-5' }: { name: IconName; className?: string }) {
   const p: Record<IconName, ReactNode> = {
@@ -126,6 +126,7 @@ export function Icon({ name, className = 'w-5 h-5' }: { name: IconName; classNam
     heart: <path d="M12 20c-6-4-9-7.5-9-11a4.5 4.5 0 0 1 9-1.5A4.5 4.5 0 0 1 21 9c0 3.5-3 7-9 11z" />,
     gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></>,
     back: <path d="M15 5l-7 7 7 7" />,
+    qr: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2M20 14v.01M14 20h.01M17 17v3h3" /></>,
   };
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

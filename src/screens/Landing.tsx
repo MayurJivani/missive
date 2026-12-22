@@ -5,6 +5,7 @@ import { play } from '../sound.ts';
 import { Flourish, Corners, Icon } from '../ui/ornaments.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { PetalFall, useBurst } from '../ui/petals.tsx';
+import { KnockListen, QrScanner } from '../ui/join.tsx';
 
 const SIGHS = [
   'The Princess blushes.',
@@ -18,6 +19,7 @@ export function Landing() {
   const { name, setName, send, go, user } = useStore();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [sigh, setSigh] = useState<string | null>(null);
   const { burst, layer } = useBurst();
   const display = name || user?.name || '';
@@ -103,15 +105,25 @@ export function Landing() {
               </div>
               <div className="mt-4 pt-4 border-t border-dashed border-ink/25">
                 <label className="block font-label text-ink text-sm" htmlFor="code">Or join a friend's room</label>
-                <div className="mt-1 flex gap-2">
-                  <input
-                    id="code" className="field font-label tracking-[.3em] uppercase" placeholder="CODE" maxLength={5}
-                    value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z]/gi, ''))} autoCapitalize="characters" autoComplete="off"
-                  />
-                  <button type="submit" className="btn btn-quiet !text-ink !shadow-[inset_0_0_0_1.5px_#8d78a8]" disabled={busy || code.length !== 5 || !display.trim()}>
-                    Join
-                  </button>
-                </div>
+                {scanning ? (
+                  <div className="mt-2"><QrScanner onScan={(c) => go(`/r/${c}`)} onClose={() => setScanning(false)} /></div>
+                ) : (
+                  <>
+                    <div className="mt-1 flex gap-2">
+                      <button type="button" className="btn btn-quiet !text-ink !shadow-[inset_0_0_0_1.5px_#8d78a8] !px-3 shrink-0" onClick={() => setScanning(true)} aria-label="Scan a QR code to join" title="Scan a QR code">
+                        <Icon name="qr" />
+                      </button>
+                      <input
+                        id="code" className="field min-w-0 font-label tracking-[.3em] uppercase" placeholder="CODE" maxLength={5}
+                        value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z]/gi, ''))} autoCapitalize="characters" autoComplete="off"
+                      />
+                      <button type="submit" className="btn btn-quiet !text-ink !shadow-[inset_0_0_0_1.5px_#8d78a8]" disabled={busy || code.length !== 5 || !display.trim()}>
+                        Join
+                      </button>
+                    </div>
+                    <div className="mt-3"><KnockListen onCode={(c) => go(`/r/${c}`)} /></div>
+                  </>
+                )}
               </div>
             </form>
 

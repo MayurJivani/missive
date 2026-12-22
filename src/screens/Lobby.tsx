@@ -7,6 +7,7 @@ import { Flourish, Corners, Icon, WaxSeal, JoinQR } from '../ui/ornaments.tsx';
 import { CourtSheet } from '../table/CourtSheet.tsx';
 import { SoundButton } from '../ui/chrome.tsx';
 import { Card } from '../ui/Card.tsx';
+import { KnockAnnounce } from '../ui/join.tsx';
 
 export function Lobby() {
   const { state, send, go } = useStore();
@@ -57,6 +58,7 @@ export function Lobby() {
               <Icon name="link" /> {copied ? 'Link copied' : 'Send an invitation'}
             </button>
             <span className="text-sm text-ink/70">or scan the code with a phone</span>
+            {isHost && <KnockAnnounce code={room.code} />}
           </div>
         </div>
 
