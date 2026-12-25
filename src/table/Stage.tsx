@@ -18,11 +18,11 @@ export function Deck({ count, removedHidden, faceUp, onDraw }: { count: number; 
           disabled={!onDraw}
           onClick={onDraw}
           aria-label={onDraw ? 'Draw a card from the deck' : `The deck, ${count} cards`}
-          className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default"
+          className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default will-change-transform"
           style={{ ['--cw' as string]: 'clamp(48px, min(9vw, 9vh), 80px)' }}
           // a steady ring rather than a pulsing one: animating box-shadow repaints every frame
           animate={onDraw ? { y: [0, -6, 0], boxShadow: '0 0 0 4px rgb(230 211 172 / .45)' } : { y: 0, boxShadow: '0 0 0 0 rgb(230 211 172 / 0)' }}
-          transition={onDraw ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+          transition={onDraw ? { y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }, boxShadow: { duration: 0.2 } } : { duration: 0.2 }}
           whileHover={onDraw ? { scale: 1.05 } : undefined}
           whileTap={onDraw ? { scale: 0.96 } : undefined}
         >
@@ -82,6 +82,7 @@ export function Pile({ game, pending }: { game: PublicGame; pending: Set<number>
         <Card
           key={c.id}
           layoutId={`c-${c.id}`}
+          layoutDependency={c.id}
           card={c.card}
           className="!absolute"
           style={{ zIndex: i }}

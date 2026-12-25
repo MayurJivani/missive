@@ -159,6 +159,7 @@ a.club-letter:focus-visible { outline: 3px solid #ff2d87; outline-offset: 3px; b
   flex: none;
   user-select: none;
   box-shadow: var(--shadow-card);
+  will-change: transform; /* own GPU layer: cards fly and tilt, and repainting their gradients, shadows and art each frame lags phones */
 }
 .card-face { container-type: inline-size; }
 @container (max-width: 112px) {

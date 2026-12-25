@@ -1,5 +1,5 @@
 import { motion, type HTMLMotionProps } from 'motion/react';
-import type { CSSProperties } from 'react';
+import { memo, useId, type CSSProperties } from 'react';
 import { CARDS, type CardName } from '../../shared/cards.ts';
 
 /** Each courtier's lead colour, used by the frame, ribbon and seal. */
@@ -49,7 +49,8 @@ function Back() {
   );
 }
 
-function Face({ card, selected }: { card: CardName; selected?: boolean }) {
+// memo: a face depends only on these two props, and the table re-renders on every server update
+const Face = memo(function Face({ card, selected }: { card: CardName; selected?: boolean }) {
   const d = CARDS[card];
   const lead = LEAD[card];
   return (
@@ -109,21 +110,23 @@ function Face({ card, selected }: { card: CardName; selected?: boolean }) {
       {selected && <div className="absolute inset-0 rounded-[inherit] pointer-events-none" style={{ boxShadow: 'inset 0 0 0 2.5px #e6d3ac, inset 0 0 22px rgb(230 211 172 / .6)' }} />}
     </div>
   );
-}
+});
 
 /** The value, pressed into a seal in the card's lead colour. Sized by its box. */
 function SealValue({ value, tone }: { value: number; tone: 'rose' | 'lavender' | 'sage' | 'blue' }) {
   const c = { rose: ['#eeb3bc', '#d68b97', '#a85f6d'], lavender: ['#d3c4e2', '#a893c1', '#76619a'], sage: ['#c3d4bd', '#93ad8d', '#5e7a5d'], blue: ['#d0e0ee', '#9ab8d4', '#6584a4'] }[tone];
+  // a unique id per seal: a shared one made removing any card re-resolve every seal on the table
+  const id = `sv${useId()}`;
   return (
     <svg viewBox="0 0 40 40" className="w-full h-full drop-shadow-[0_2px_2px_rgba(46,26,44,.35)]" aria-hidden>
       <defs>
-        <radialGradient id={`sv-${tone}`} cx=".35" cy=".3" r=".8">
+        <radialGradient id={id} cx=".35" cy=".3" r=".8">
           <stop offset="0" stopColor={c[0]} />
           <stop offset=".55" stopColor={c[1]} />
           <stop offset="1" stopColor={c[2]} />
         </radialGradient>
       </defs>
-      <path d="M20 2c4 0 5 3 9 3s7 3 7 7-2 5-1 8 3 6 1 10-6 4-9 5-4 3-7 3-5-2-8-3-7-1-8-5 0-6-1-9-2-5 0-8 4-5 7-6 3-5 10-5z" fill={`url(#sv-${tone})`} />
+      <path d="M20 2c4 0 5 3 9 3s7 3 7 7-2 5-1 8 3 6 1 10-6 4-9 5-4 3-7 3-5-2-8-3-7-1-8-5 0-6-1-9-2-5 0-8 4-5 7-6 3-5 10-5z" fill={`url(#${id})`} />
       <circle cx="20" cy="20" r="11" fill="none" stroke={c[2]} strokeOpacity=".6" strokeWidth="1" />
       <text x="20" y="26.5" textAnchor="middle" fontFamily="IM Fell English, Georgia, serif" fontSize="19" fill="#3a2236">{value}</text>
     </svg>

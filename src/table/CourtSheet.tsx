@@ -1,10 +1,12 @@
 // A quick reference: every card and its rule. A sheet on phones, a docked side panel on wide screens.
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { CARDS, ORDER } from '../../shared/cards.ts';
 import { Card } from '../ui/Card.tsx';
 import { Icon } from '../ui/ornaments.tsx';
 
-export function CourtList({ small }: { small?: boolean }) {
+// memo: static content inside the table, which re-renders on every server update
+export const CourtList = memo(function CourtList({ small }: { small?: boolean }) {
   return (
     <ul className="grid gap-3">
       {ORDER.map((c) => (
@@ -18,7 +20,7 @@ export function CourtList({ small }: { small?: boolean }) {
       ))}
     </ul>
   );
-}
+});
 
 export function CourtSheet({ onClose }: { onClose: () => void }) {
   return (

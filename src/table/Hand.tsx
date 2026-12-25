@@ -46,8 +46,10 @@ function HandCard({ c, i, n, selected, canAct, blocked, onPick }: { c: CardInst;
   return (
     <motion.button
       layout
+      // re-measure only when the hand itself changes, not on every reflow of the table above
+      layoutDependency={`${i}/${n}`}
       type="button"
-      className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default"
+      className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default will-change-transform"
       disabled={!canAct}
       aria-pressed={selected}
       aria-label={`${CARDS[c.card].title}${blocked ? ', blocked by the Countess' : ''}`}
@@ -63,7 +65,7 @@ function HandCard({ c, i, n, selected, canAct, blocked, onPick }: { c: CardInst;
       transition={{ type: 'spring', stiffness: 240, damping: 28 }}
     >
       <motion.div animate={shake}>
-        <Card layoutId={`c-${c.id}`} card={c.card} selected={selected} dim={blocked && canAct} style={{ boxShadow: selected ? 'var(--shadow-lift)' : undefined }} />
+        <Card layoutId={`c-${c.id}`} layoutDependency={c.id} card={c.card} selected={selected} dim={blocked && canAct} style={{ boxShadow: selected ? 'var(--shadow-lift)' : undefined }} />
       </motion.div>
       {blocked && canAct && (
         <span className="absolute inset-x-0 -bottom-7 text-center text-xs font-label text-blush">the Countess forbids</span>

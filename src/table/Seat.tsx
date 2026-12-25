@@ -56,14 +56,17 @@ interface SeatProps {
 export function Seat({ player, member, isCurrent, isHost, target, onPick, picked, pending, revealed, compact, choosing }: SeatProps) {
   const name = member?.name ?? 'Someone';
   const handIds = player.hand.filter((id) => !pending.has(id));
-  const Tag = onPick ? motion.button : motion.div;
+  // one element type either way: swapping div for button remounted the whole seat each time targeting began
   return (
-    <Tag
+    <motion.div
       onClick={onPick}
+      role={onPick ? 'button' : undefined}
+      tabIndex={onPick ? 0 : undefined}
+      onKeyDown={onPick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } } : undefined}
       aria-pressed={onPick ? !!picked : undefined}
       aria-label={onPick ? `Choose ${name}` : undefined}
       className={`relative rounded-2xl text-left transition-colors ${compact ? 'p-2 flex-1 min-w-0 max-w-[10rem]' : 'p-3'} ${
-        picked ? 'bg-champagne/25 ring-2 ring-champagne' : onPick ? 'bg-cream/10 ring-2 ring-champagne/50 hover:bg-cream/15' : isCurrent ? 'bg-cream/10' : ''
+        picked ? 'bg-champagne/25 ring-2 ring-champagne' : onPick ? 'cursor-pointer bg-cream/10 ring-2 ring-champagne/50 hover:bg-cream/15' : isCurrent ? 'bg-cream/10' : ''
       } ${player.out ? 'opacity-70' : ''}`}
       animate={onPick && !picked ? { y: [0, -3, 0] } : { y: 0 }}
       transition={onPick && !picked ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
@@ -133,6 +136,6 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       <div className={`${compact ? 'mt-1' : 'mt-2'} text-cream/80`}>
         <DiscardTrail cards={player.discards} hidden={pending} />
       </div>
-    </Tag>
+    </motion.div>
   );
 }

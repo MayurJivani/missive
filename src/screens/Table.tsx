@@ -43,7 +43,7 @@ export function Table() {
     setIntro(true);
     setChoice(EMPTY);
     play('page');
-    const t = setTimeout(() => setIntro(false), 1400);
+    const t = setTimeout(() => setIntro(false), 2200);
     return () => clearTimeout(t);
   }, [game.round]);
   // the server moved on (a play happened, or a reconnect): drop a choice that no longer fits
