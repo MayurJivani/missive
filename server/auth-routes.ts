@@ -8,7 +8,7 @@ export function authRoutes({ mailer, publicUrl, trustProxy }: { mailer: Mailer; 
   const r = express.Router();
   const logins = new Throttle(8, 15 * 60_000);
   const forgets = new Throttle(5, 15 * 60_000);
-  const registers = new Throttle(20, 60 * 60_000); // per address: each one costs a scrypt and a stored user
+  const registers = new Throttle(200, 60 * 60_000); // per address, successes too (each costs a scrypt and a stored user); high so a whole event on one NAT fits
 
   // CSRF: the cookie is SameSite=Lax, so other sites cannot send it on a cross-site POST. On top,
   // a JSON content type cannot be sent cross-origin without a CORS preflight (which we never

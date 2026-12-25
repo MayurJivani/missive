@@ -139,7 +139,7 @@ describe('auth over HTTP', () => {
 
   it('caps registrations per address, not for everyone', async () => {
     const from = (ip: string) => ({ 'cf-connecting-ip': ip });
-    for (let i = 0; i < 20; i++) expect((await post('register', { email: 'bad' }, from('203.0.113.9'))).status).toBe(400);
+    for (let i = 0; i < 200; i++) expect((await post('register', { email: 'bad' }, from('203.0.113.9'))).status).toBe(400);
     const r = await post('register', { email: 'bad' }, from('203.0.113.9'));
     expect(r.status).toBe(429);
     expect(r.headers.get('retry-after')).toBeTruthy();

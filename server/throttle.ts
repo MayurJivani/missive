@@ -1,5 +1,5 @@
-// Counts failures per key and refuses once there are too many in a window. Successes are not
-// counted and nothing locks out forever: a lockout that outlives the attack is the attack.
+// Counts failures per key and refuses once there are too many in a window. Callers only count
+// successes where each one costs something (a mail, a stored user), and nothing locks out forever: a lockout that outlives the attack is the attack.
 // Pure data structure, testable without HTTP.
 import type { IncomingMessage } from 'node:http';
 
