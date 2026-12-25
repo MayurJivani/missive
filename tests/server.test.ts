@@ -207,6 +207,23 @@ describe('server: rooms', () => {
     expect((await p.emit('room:join', { code, name: 'P0' })).ok).toBe(true);
   });
 
+  it('a second tab with the same token takes the seat without the lobby dropping it', async () => {
+    const { ps, code } = await table(2);
+    const tab = await bot(ps[1].token);
+    expect((await tab.emit('room:join', { code, name: 'P1' })).ok).toBe(true);
+    await tick(500); // past HOST_GRACE_MS
+    expect(ps[0].last!.room.members.map((m) => [m.name, m.connected])).toEqual([['P0', true], ['P1', true]]);
+  });
+
+  it('moving to another room releases the old seat, so the host passes on', async () => {
+    const { ps } = await table(3);
+    await start(ps);
+    expect((await ps[0].emit('room:create', { name: 'Elsewhere' })).ok).toBe(true);
+    await until(() => ps[1].last!.room.members[0].connected === false);
+    await tick(500);
+    expect(ps[1].last!.room.hostId).not.toBe(ps[1].last!.room.members[0].id);
+  });
+
   it('caps room creation per client', async () => {
     const b = await bot();
     for (let i = 0; i < 30; i++) expect((await b.emit('room:create', { name: 'Maker' })).ok).toBe(true);

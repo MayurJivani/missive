@@ -105,10 +105,12 @@ io.on('connection', (socket: Socket) => {
     });
 
   const enter = (room: R.Room, id: string) => {
+    const { code: was, id: wasId } = socket.data;
+    socket.data.code = room.code; // set before kicking, or the kicked socket's disconnect empties this seat
+    socket.data.id = id;
     for (const s of io.sockets.sockets.values()) // one live socket per seat
       if (s.id !== socket.id && s.data.code === room.code && s.data.id === id) s.disconnect();
-    socket.data.code = room.code;
-    socket.data.id = id;
+    if (was && (was !== room.code || wasId !== id)) away(was, wasId);
   };
 
   on('room:create', (a) => {
@@ -140,7 +142,8 @@ io.on('connection', (socket: Socket) => {
     return room;
   });
   on('room:ready', (ready) => {
-    const m = current().members.find((x) => x.id === socket.data.id)!;
+    const m = current().members.find((x) => x.id === socket.data.id);
+    if (!m) throw new Error('You are not in a room.');
     m.ready = !!ready;
   });
   on('room:start', () => R.startGame(current(), socket.data.id));
@@ -162,24 +165,26 @@ io.on('connection', (socket: Socket) => {
     settle(room);
   });
 
-  socket.on('disconnect', () => {
-    const room = R.rooms.get(socket.data.code);
-    if (!room) return;
-    const m = room.members.find((x) => x.id === socket.data.id);
-    if (!m) return;
-    const stillHere = [...io.sockets.sockets.values()].some((s) => s.data.code === room.code && s.data.id === m.id);
-    if (stillHere) return;
-    m.connected = false;
-    broadcast(room);
-    setTimeout(() => {
-      if (m.connected) return;
-      if (!room.game) R.leaveRoom(room, m.id); // stale lobby seats would block the start
-      else R.passHost(room);
-      if (room.members.length) broadcast(room);
-      else { R.rooms.delete(room.code); unpause(room.code); }
-    }, env.HOST_GRACE_MS);
-  });
+  socket.on('disconnect', () => away(socket.data.code, socket.data.id));
 });
+
+/** A seat lost its socket (closed, or that socket moved to another room). */
+function away(code: string, id: string) {
+  const room = R.rooms.get(code);
+  const m = room?.members.find((x) => x.id === id);
+  if (!room || !m) return;
+  const stillHere = [...io.sockets.sockets.values()].some((s) => s.data.code === room.code && s.data.id === m.id);
+  if (stillHere) return;
+  m.connected = false;
+  broadcast(room);
+  setTimeout(() => {
+    if (m.connected) return;
+    if (!room.game) R.leaveRoom(room, m.id); // stale lobby seats would block the start
+    else R.passHost(room);
+    if (room.members.length) broadcast(room);
+    else { R.rooms.delete(room.code); unpause(room.code); }
+  }, env.HOST_GRACE_MS);
+}
 
 setInterval(() => R.sweep(6 * 3600_000), 600_000).unref();
 http.listen(env.PORT, () => console.log(`love letter server on :${env.PORT}`));
