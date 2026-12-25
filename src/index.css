@@ -76,6 +76,7 @@ body {
     url("/art/grain.webp"); /* baked by npm run art: a live feTurbulence here re-rendered on every card repaint */
   color: var(--color-ink);
 }
+.paper :focus-visible { outline-color: var(--color-ink); } /* champagne vanishes on paper */
 
 .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
 .font-label { font-family: var(--font-label); letter-spacing: 0.06em; }

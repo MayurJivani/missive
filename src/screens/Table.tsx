@@ -69,9 +69,9 @@ export function Table() {
       <main className={`relative min-h-dvh flex flex-col overflow-hidden ${dock ? 'lg:pr-[19rem]' : 'lg:pr-12'}`}>
         {/* the frame: room, round, how close everyone is */}
         <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <div className="flex items-baseline gap-3 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-3 min-w-0">
             <span className="font-display text-2xl sm:text-3xl text-cream shrink-0 whitespace-nowrap">Love Letter</span>
-            <span className="font-label text-sm text-cream/70 truncate">Round {game.round} · first to {game.target} · room {room.code}</span>
+            <span className="font-label text-xs sm:text-sm text-cream/70 truncate">Round {game.round} · first to {game.target} · room {room.code}</span>
           </div>
           <div className="flex items-center gap-1">
             <button className="grid place-items-center w-11 h-11 rounded-full text-champagne hover:bg-white/5" onClick={() => { play('page'); setCourt(true); }} aria-label="The court: every card and its rule">
