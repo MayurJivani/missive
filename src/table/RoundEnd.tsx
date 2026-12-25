@@ -92,14 +92,9 @@ function Reshuffle() {
     <div className="mt-6 flex flex-col items-center">
       <div className="relative h-16 w-24" style={{ ['--cw' as string]: '40px' }} aria-hidden>
         {[0, 1, 2, 3].map((i) => (
-          <motion.div
-            key={i}
-            className="absolute left-7 top-0"
-            animate={{ x: [0, i % 2 ? 22 : -22, 0], rotate: [0, i % 2 ? 10 : -10, 0], zIndex: [i, 4 - i, i] }}
-            transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.12, ease: 'easeInOut' }}
-          >
+          <div key={i} className={`absolute left-7 top-0 ${i % 2 ? 'shuffle-r' : 'shuffle-l'}`} style={{ animationDelay: `${i * 0.12}s` }}>
             <Card card={null} />
-          </motion.div>
+          </div>
         ))}
       </div>
       <p className="font-script text-2xl text-rose-deep">Shuffling for the next round…</p>

@@ -27,9 +27,12 @@ type Props = Omit<HTMLMotionProps<'div'>, 'children'> & {
 
 export function Card({ card, width, selected, dim, label, className = '', style, ...rest }: Props) {
   const s: CSSProperties = { ...(width != null && { ['--cw' as string]: typeof width === 'number' ? `${width}px` : width }), ...(style as CSSProperties) };
+  // only cards that move pay for a motion node and their own GPU layer; still ones paint with their parent
+  const moving = 'animate' in rest || 'initial' in rest || 'exit' in rest || 'layoutId' in rest;
+  const Tag = (moving ? motion.div : 'div') as typeof motion.div;
   return (
-    <motion.div
-      className={`card ${className}`}
+    <Tag
+      className={`card ${moving ? 'will-change-transform' : ''} ${className}`}
       style={s as never}
       role="img"
       aria-label={card ? `${CARDS[card].title}, ${CARDS[card].value}` : label ?? 'A face-down card'}
@@ -37,7 +40,7 @@ export function Card({ card, width, selected, dim, label, className = '', style,
     >
       {card ? <Face card={card} selected={selected} /> : <Back />}
       {dim && <div className="absolute inset-0 rounded-[inherit] bg-[#2e1a2c]/45 mix-blend-multiply pointer-events-none" />}
-    </motion.div>
+    </Tag>
   );
 }
 

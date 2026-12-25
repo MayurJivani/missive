@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useStore, playCard, keepCard } from '../store.ts';
 import { play } from '../sound.ts';
 import { CARDS } from '../../shared/cards.ts';
@@ -64,7 +64,8 @@ export function Table() {
   const starter = game.log.find((e) => e.kind === 'round');
 
   return (
-    <LayoutGroup>
+    // tweens by default: springs settle through long sub-pixel tails, writing styles every frame on phones
+    <MotionConfig transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
       <main className={`relative min-h-dvh flex flex-col overflow-hidden ${dock ? 'lg:pr-[19rem]' : 'lg:pr-12'}`}>
         {/* the frame: room, round, how close everyone is */}
         <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -163,7 +164,7 @@ export function Table() {
 
         <AnimatePresence>
           {cue && (
-            <motion.div className="pointer-events-none fixed inset-x-0 top-1/3 z-30 flex justify-center" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="pointer-events-none fixed inset-x-0 top-1/3 z-30 flex justify-center will-change-transform" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
               <span className="font-script text-5xl sm:text-6xl text-champagne drop-shadow-[0_4px_12px_rgba(0,0,0,.6)]">Your turn</span>
             </motion.div>
           )}
@@ -191,7 +192,7 @@ export function Table() {
         <AnimatePresence>{court && <CourtSheet onClose={() => setCourt(false)} />}</AnimatePresence>
         <CourtDock open={dock} setOpen={(o) => { setDock(o); localStorage.setItem('missive:dock', o ? '1' : '0'); }} />
       </main>
-    </LayoutGroup>
+    </MotionConfig>
   );
 }
 

@@ -10,9 +10,9 @@ export function Tokens({ won, target, size = 18 }: { won: number; target: number
   return (
     <span className="inline-flex flex-wrap gap-0.5" aria-label={`${won} of ${target} tokens of affection`}>
       {Array.from({ length: target }, (_, i) => (
-        <motion.span key={i} initial={false} animate={{ scale: i < won ? 1 : 0.8, opacity: i < won ? 1 : 0.35 }} className="inline-flex">
+        <span key={i} className={`inline-flex transition-[scale,opacity] duration-300 ${i < won ? '' : 'scale-80 opacity-35'}`}>
           <WaxSeal size={size} tone={i < won ? 'rose' : 'dim'} />
-        </motion.span>
+        </span>
       ))}
     </span>
   );
@@ -26,7 +26,7 @@ export function DiscardTrail({ cards, hidden }: { cards: PublicPlayer['discards'
     <ol className="flex flex-wrap gap-1" aria-label="Cards played this round">
       <AnimatePresence initial={false}>
         {shown.map((c) => (
-          <motion.li key={c.id} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} className="inline-flex items-center gap-1 rounded-full bg-cream/90 pl-0.5 pr-2 py-0.5 text-ink text-xs font-label shadow-sm" title={CARDS[c.card].title}>
+          <motion.li key={c.id} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} className="will-change-transform inline-flex items-center gap-1 rounded-full bg-cream/90 pl-0.5 pr-2 py-0.5 text-ink text-xs font-label shadow-sm" title={CARDS[c.card].title}>
             <WaxSeal size={18} tone={c.card === 'princess' ? 'rose' : 'lavender'}>{CARDS[c.card].value}</WaxSeal>
             <span className="hidden sm:inline">{CARDS[c.card].title}</span>
           </motion.li>
@@ -58,7 +58,7 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
   const handIds = player.hand.filter((id) => !pending.has(id));
   // one element type either way: swapping div for button remounted the whole seat each time targeting began
   return (
-    <motion.div
+    <div
       onClick={onPick}
       role={onPick ? 'button' : undefined}
       tabIndex={onPick ? 0 : undefined}
@@ -67,9 +67,7 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       aria-label={onPick ? `Choose ${name}` : undefined}
       className={`relative rounded-2xl text-left transition-colors ${compact ? 'p-2 flex-1 min-w-0 max-w-[10rem]' : 'p-3'} ${
         picked ? 'bg-champagne/25 ring-2 ring-champagne' : onPick ? 'cursor-pointer bg-cream/10 ring-2 ring-champagne/50 hover:bg-cream/15' : isCurrent ? 'bg-cream/10' : ''
-      } ${player.out ? 'opacity-70' : ''}`}
-      animate={onPick && !picked ? { y: [0, -3, 0] } : { y: 0 }}
-      transition={onPick && !picked ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
+      } ${player.out ? 'opacity-70' : ''} ${onPick && !picked ? 'bob-soft' : ''}`}
     >
       <div className="flex items-center gap-2 min-w-0">
         <span className={`font-display ${compact ? 'text-base sm:text-lg min-w-0' : 'text-2xl'} text-cream truncate max-w-[10ch]`}>{name}</span>
@@ -136,6 +134,6 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
       <div className={`${compact ? 'mt-1' : 'mt-2'} text-cream/80`}>
         <DiscardTrail cards={player.discards} hidden={pending} />
       </div>
-    </motion.div>
+    </div>
   );
 }

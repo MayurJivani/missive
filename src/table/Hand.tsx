@@ -62,7 +62,7 @@ function HandCard({ c, i, n, selected, canAct, blocked, onPick }: { c: CardInst;
       animate={{ y: selected ? -30 : 0, x: 0, rotate: selected ? 0 : fan, opacity: 1, scale: selected ? 1.05 : 1 }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
       whileHover={canAct && !selected ? { y: -14, rotate: 0 } : undefined}
-      transition={{ type: 'spring', stiffness: 240, damping: 28 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
     >
       <motion.div animate={shake}>
         <Card layoutId={`c-${c.id}`} layoutDependency={c.id} card={c.card} selected={selected} dim={blocked && canAct} style={{ boxShadow: selected ? 'var(--shadow-lift)' : undefined }} />
@@ -99,7 +99,7 @@ export function Desk({ game, me, choice, setChoice, name, onSend, busy }: {
   return (
     <motion.div
       initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}
-      className="paper relative mx-auto w-full max-w-2xl rounded-2xl px-4 sm:px-6 py-4 shadow-2xl"
+      className="paper relative mx-auto w-full max-w-2xl rounded-2xl px-4 sm:px-6 py-4 shadow-2xl will-change-transform"
     >
       <p className="font-display text-xl sm:text-2xl text-ink text-center" aria-live="polite">{prompt}</p>
 
@@ -159,7 +159,7 @@ export function ChancellorDesk({ hand, onKeep, busy }: { hand: CardInst[]; onKee
   return (
     <motion.div
       initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}
-      className="paper relative mx-auto w-full max-w-2xl rounded-2xl px-4 sm:px-6 py-4 shadow-2xl text-ink"
+      className="paper relative mx-auto w-full max-w-2xl rounded-2xl px-4 sm:px-6 py-4 shadow-2xl text-ink will-change-transform"
     >
       <p className="font-display text-xl sm:text-2xl text-center" aria-live="polite">
         {keepId == null ? 'The Chancellor files your letters. Which one do you keep?' : 'The others go to the bottom of the deck.'}

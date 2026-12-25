@@ -18,11 +18,11 @@ export function Deck({ count, removedHidden, faceUp, onDraw }: { count: number; 
           disabled={!onDraw}
           onClick={onDraw}
           aria-label={onDraw ? 'Draw a card from the deck' : `The deck, ${count} cards`}
-          className="relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default will-change-transform"
+          className={`relative rounded-[calc(var(--cw)*.065)] disabled:cursor-default will-change-transform ${onDraw ? 'bob' : ''}`}
           style={{ ['--cw' as string]: 'clamp(48px, min(9vw, 9vh), 80px)' }}
           // a steady ring rather than a pulsing one: animating box-shadow repaints every frame
-          animate={onDraw ? { y: [0, -6, 0], boxShadow: '0 0 0 4px rgb(230 211 172 / .45)' } : { y: 0, boxShadow: '0 0 0 0 rgb(230 211 172 / 0)' }}
-          transition={onDraw ? { y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }, boxShadow: { duration: 0.2 } } : { duration: 0.2 }}
+          animate={{ boxShadow: onDraw ? '0 0 0 4px rgb(230 211 172 / .45)' : '0 0 0 0 rgb(230 211 172 / 0)' }}
+          transition={{ duration: 0.2 }}
           whileHover={onDraw ? { scale: 1.05 } : undefined}
           whileTap={onDraw ? { scale: 0.96 } : undefined}
         >
@@ -106,7 +106,7 @@ export function Chronicle({ game, me, name, pending }: { game: PublicGame; me: s
             key={e.seq}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: i ? 0.6 : 1, x: 0 }}
-            className={`gap-2 items-start rounded-lg px-2 py-1.5 ${i ? 'hidden sm:flex' : 'flex bg-night/35'}`}
+            className={`gap-2 items-start rounded-lg px-2 py-1.5 will-change-transform ${i ? 'hidden sm:flex' : 'flex bg-night/35'}`}
           >
             <Card card={e.card.card} width={26} className="!shadow-none mt-0.5" />
             <span className="text-[13px] leading-snug text-cream">
@@ -160,7 +160,7 @@ export function Moment({ e, me, name, notes, onSkip }: MomentProps) {
           {o.kind === 'baron' && !note && <Clash />}
         </div>
 
-        <motion.p initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }} className="mt-5 font-display text-2xl sm:text-3xl text-cream" style={{ textWrap: 'balance' }}>
+        <motion.p initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }} className="mt-5 font-display text-2xl sm:text-3xl text-cream will-change-transform" style={{ textWrap: 'balance' }}>
           {line}
         </motion.p>
         {aside && (
@@ -214,7 +214,7 @@ function Secret({ note, name }: { note: Note; name: (id: string) => string }) {
     </div>
   );
   return (
-    <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="paper mt-4 rounded-xl px-5 py-4 shadow-xl">
+    <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="paper mt-4 rounded-xl px-5 py-4 shadow-xl will-change-transform">
       <p className="font-label text-sm text-rose-deep mb-2 flex items-center justify-center gap-1"><Icon name="eye" className="w-4 h-4" /> only you can see this</p>
       {note.kind === 'peek' && (
         <figure className="flex flex-col items-center"><Card card={note.card.card} width={104} initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ delay: 0.4 }} /><figcaption className="mt-1 font-label text-sm">{name(note.target)} holds the {CARDS[note.card.card].title}</figcaption></figure>

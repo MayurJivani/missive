@@ -159,8 +159,18 @@ a.club-letter:focus-visible { outline: 3px solid #ff2d87; outline-offset: 3px; b
   flex: none;
   user-select: none;
   box-shadow: var(--shadow-card);
-  will-change: transform; /* own GPU layer: cards fly and tilt, and repainting their gradients, shadows and art each frame lags phones */
 }
+
+/* Idle loops on the compositor: a JS-driven loop writes a style every frame and lags phones.
+   `translate` is its own property, so motion's hover and tap `transform` still apply on top. */
+.bob { animation: bob 1.6s ease-in-out infinite; will-change: translate; }
+.bob-soft { animation: bob-soft 1.6s ease-in-out infinite; will-change: translate; }
+@keyframes bob { 50% { translate: 0 -6px; } }
+@keyframes bob-soft { 50% { translate: 0 -3px; } }
+.shuffle-l, .shuffle-r { animation: shuffle-l 1.1s ease-in-out infinite; will-change: transform; }
+.shuffle-r { animation-name: shuffle-r; }
+@keyframes shuffle-l { 50% { transform: translateX(-22px) rotate(-10deg); } }
+@keyframes shuffle-r { 50% { transform: translateX(22px) rotate(10deg); } }
 .card-face { container-type: inline-size; }
 @container (max-width: 112px) {
   .card-rule, .card-flourish { display: none; }
