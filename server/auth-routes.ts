@@ -8,6 +8,7 @@ export function authRoutes({ mailer, publicUrl, trustProxy }: { mailer: Mailer; 
   const r = express.Router();
   const logins = new Throttle(8, 15 * 60_000);
   const forgets = new Throttle(5, 15 * 60_000);
+  const registers = new Throttle(20, 60 * 60_000); // per address: each one costs a scrypt and a stored user
 
   // CSRF: the cookie is SameSite=Lax, so other sites cannot send it on a cross-site POST. On top,
   // a JSON content type cannot be sent cross-origin without a CORS preflight (which we never
@@ -31,6 +32,10 @@ export function authRoutes({ mailer, publicUrl, trustProxy }: { mailer: Mailer; 
   const body = (req: Request) => (req.body && typeof req.body === 'object' ? req.body : {});
 
   r.post('/register', async (req, res) => {
+    const ip = clientIp(req, trustProxy);
+    const keys = ip ? [ip] : [];
+    if (wait(registers, keys, res)) return;
+    keys.forEach((k) => registers.fail(k));
     try {
       const { user, token } = await A.register(body(req));
       signIn(req, res, user, token);

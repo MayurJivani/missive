@@ -196,6 +196,28 @@ describe('server: rooms', () => {
     await b.emit('room:ready', true);
     expect((await ps[0].emit('room:start')).ok).toBe(true);
   });
+
+  it('throttles wrong room codes but never a seat holder rejoining', async () => {
+    const { ps, code } = await table(1);
+    const other = await table(1);
+    const p = ps[0]; // loopback test clients are keyed per socket
+    for (let i = 0; i < 60; i++) expect((await p.emit('room:join', { code: 'ZZZZZ', name: 'X' })).error).toMatch(/No room/);
+    expect((await p.emit('room:join', { code: 'ZZZZZ', name: 'X' })).error).toMatch(/Too many/);
+    expect((await p.emit('room:join', { code: other.code, name: 'X' })).error).toMatch(/Too many/);
+    expect((await p.emit('room:join', { code, name: 'P0' })).ok).toBe(true);
+  });
+
+  it('caps room creation per client', async () => {
+    const b = await bot();
+    for (let i = 0; i < 30; i++) expect((await b.emit('room:create', { name: 'Maker' })).ok).toBe(true);
+    expect((await b.emit('room:create', { name: 'Maker' })).error).toMatch(/Too many/);
+  });
+
+  it('sends a CSP and nosniff on every reply', async () => {
+    const r = await fetch(URL + '/health');
+    expect(r.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+  });
 });
 
 describe('server: play', () => {

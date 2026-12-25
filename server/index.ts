@@ -7,6 +7,7 @@ import { env } from './env.ts';
 import * as R from './rooms.ts';
 import * as A from './accounts.ts';
 import { authRoutes } from './auth-routes.ts';
+import { Throttle, clientIp } from './throttle.ts';
 import { clubRoutes } from './club.ts';
 import { createClubSso } from './club-sso.js';
 import { createMailer } from './mail/mailer.js';
@@ -19,6 +20,15 @@ A.load(resolve(env.DATA_DIR, 'accounts.json'));
 
 const app = express();
 app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set({
+    // blob: scripts for Knock's audio worklet; inline styles because React and Motion write style attributes
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  });
+  next();
+});
 app.get('/health', (_req, res) => res.send('ok'));
 const mailer = createMailer({ apiKey: env.BREVO_API_KEY, from: env.MAIL_FROM, app: 'Love Letter' });
 app.use('/api/auth', authRoutes({ mailer, publicUrl: env.PUBLIC_URL, trustProxy: env.TRUST_PROXY }));
@@ -31,7 +41,11 @@ if (existsSync(dist)) {
   app.get('/{*path}', (req, res, next) => (extname(req.path) ? next() : res.sendFile(resolve(dist, 'index.html'))));
 }
 const http = createServer(app);
-const io = new Server(http);
+const io = new Server(http, { maxHttpBufferSize: 16_000 });
+// Wrong codes count per address, generously: a party shares one NAT. Seat holders skip the gate,
+// so a lockout never blocks a reconnect or the host.
+const joinMisses = new Throttle(60, 10 * 60_000);
+const creates = new Throttle(30, 10 * 60_000);
 
 function broadcast(room: R.Room) {
   room.touched = Date.now();
@@ -69,6 +83,8 @@ io.on('connection', (socket: Socket) => {
   // a cross-site page can open a websocket with our cookie; it plays, but never as the account
   const session = !origin || A.sameOrigin(origin, host) ? A.parseCookies(cookie)[A.SESSION_COOKIE] : undefined;
   const account = () => A.userForSession(session);
+  const who = clientIp(socket.request, env.TRUST_PROXY) ?? socket.id;
+  const limit = (t: Throttle) => { if (t.retryAfter(who)) throw new Error('Too many tries. Wait a few minutes and try again.'); };
 
   const current = (): R.Room => {
     const room = R.rooms.get(socket.data.code);
@@ -96,6 +112,8 @@ io.on('connection', (socket: Socket) => {
   };
 
   on('room:create', (a) => {
+    limit(creates);
+    creates.fail(who);
     const u = account();
     const n = R.cleanName(a?.name) || R.cleanName(u?.name);
     if (!n) throw new Error('Choose a name first.');
@@ -105,7 +123,11 @@ io.on('connection', (socket: Socket) => {
   });
   on('room:join', (a) => {
     const room = R.rooms.get(String(a?.code ?? '').toUpperCase().trim());
-    if (!room) throw new Error('No room with that code. Check the letters.');
+    if (!room?.members.some((m) => m.token === token)) limit(joinMisses);
+    if (!room) {
+      joinMisses.fail(who);
+      throw new Error('No room with that code. Check the letters.');
+    }
     const u = account();
     enter(room, R.joinRoom(room, token, R.cleanName(a?.name) || R.cleanName(u?.name), u?.id).id);
     return room;
