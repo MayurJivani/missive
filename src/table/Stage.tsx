@@ -1,5 +1,5 @@
 // The middle of the table: the deck, the card set aside, the discard pile, and the moment being told.
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import { CARDS } from '../../shared/cards.ts';
 import type { CardInst, PublicGame, Note } from '../../shared/engine.ts';
 import { Card } from '../ui/Card.tsx';
@@ -132,11 +132,14 @@ export function Moment({ e, me, name, notes, onSkip }: MomentProps) {
   const { line, aside } = tell(e, name, me);
   const note = notes.find((n) => n.seq === e.seq);
   const o = e.outcome;
+  // an exiting moment can linger invisibly while its card flies to the pile; it must not eat taps meant for the hand
+  const present = useIsPresent();
   return (
     <motion.div
       className="absolute inset-0 z-30 grid place-items-center px-3"
+      style={{ pointerEvents: present ? 'auto' : 'none' }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}
-      onClick={onSkip}
+      onClick={present ? onSkip : undefined}
     >
       <div className="absolute inset-0 bg-night/65" />
       <div className="relative flex flex-col items-center text-center max-w-xl" aria-live="polite">

@@ -9,10 +9,10 @@ export type PlayEvent = Extract<LogEvent, { kind: 'play' }>;
 
 /** How long one play holds the stage: longer when there is more to take in. Shorter when several are queued (a reconnect). */
 const dwell = (e: PlayEvent) =>
-  e.out.length ? 5200 : ['guard', 'baron', 'prince', 'king'].includes(e.outcome.kind) ? 4600 : 3600;
-const CATCH_UP = 1800;
+  e.out.length ? 3400 : ['guard', 'baron', 'prince', 'king'].includes(e.outcome.kind) ? 3000 : 2200;
+const CATCH_UP = 1000;
 /** A beat of quiet after each moment, so one scene leaves before the next arrives. */
-const BREATH = 550;
+const BREATH = 250;
 
 export function usePacing(game: PublicGame) {
   const [queue, setQueue] = useState<PlayEvent[]>([]);

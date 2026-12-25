@@ -59,7 +59,6 @@ export function Seat({ player, member, isCurrent, isHost, target, onPick, picked
   const Tag = onPick ? motion.button : motion.div;
   return (
     <Tag
-      layout
       onClick={onPick}
       aria-pressed={onPick ? !!picked : undefined}
       aria-label={onPick ? `Choose ${name}` : undefined}
