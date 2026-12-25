@@ -215,9 +215,15 @@ export function useTurnCue(myTurn: boolean) {
   useEffect(() => {
     if (!myTurn) return setShown(false);
     play('turn');
+    navigator.vibrate?.(60);
     setShown(true);
     const t = setTimeout(() => setShown(false), 1800);
-    return () => clearTimeout(t);
+    // another tab in front: say so in its title until they come back
+    const title = document.title;
+    const mark = () => { document.title = document.hidden ? `Your turn · ${title}` : title; };
+    mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', mark); document.title = title; };
   }, [myTurn]);
   return shown;
 }

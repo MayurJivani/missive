@@ -46,6 +46,17 @@ export function Table() {
     const t = setTimeout(() => setIntro(false), 2200);
     return () => clearTimeout(t);
   }, [game.round]);
+  // keep phones awake through a match; the browser drops the lock whenever the tab is hidden
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined;
+    let gone = false;
+    const take = () => {
+      if (!document.hidden) navigator.wakeLock?.request('screen').then((l) => (gone ? void l.release() : (lock = l)), () => {});
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => { gone = true; document.removeEventListener('visibilitychange', take); void lock?.release(); };
+  }, []);
   // the server moved on (a play happened, or a reconnect): drop a choice that no longer fits
   useEffect(() => { setChoice(EMPTY); }, [game.turn]);
 
