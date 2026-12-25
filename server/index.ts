@@ -37,6 +37,7 @@ app.use(clubRoutes(createClubSso({ client: 'love-letter', publicUrl: env.PUBLIC_
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 const dist = resolve('dist');
 if (existsSync(dist)) {
+  app.use('/assets', express.static(resolve(dist, 'assets'), { immutable: true, maxAge: '1y' })); // hashed names
   app.use(express.static(dist));
   app.get('/{*path}', (req, res, next) => (extname(req.path) ? next() : res.sendFile(resolve(dist, 'index.html'))));
 }

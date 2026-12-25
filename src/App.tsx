@@ -1,15 +1,19 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useStore, roomCodeInPath } from './store.ts';
 import { armSound } from './sound.ts';
 import { Landing } from './screens/Landing.tsx';
 import { Lobby, JoinByLink } from './screens/Lobby.tsx';
-import { Table } from './screens/Table.tsx';
-import { Collection } from './screens/Collection.tsx';
-import { HowToPlay } from './screens/HowToPlay.tsx';
-import { Credits } from './screens/Credits.tsx';
-import { Account, Reset } from './screens/Account.tsx';
 import { Toast, Offline } from './ui/chrome.tsx';
+
+// Off the cover's critical path; Table starts loading as soon as the app does.
+const table = import('./screens/Table.tsx');
+const Table = lazy(() => table.then((m) => ({ default: m.Table })));
+const Collection = lazy(() => import('./screens/Collection.tsx').then((m) => ({ default: m.Collection })));
+const HowToPlay = lazy(() => import('./screens/HowToPlay.tsx').then((m) => ({ default: m.HowToPlay })));
+const Credits = lazy(() => import('./screens/Credits.tsx').then((m) => ({ default: m.Credits })));
+const Account = lazy(() => import('./screens/Account.tsx').then((m) => ({ default: m.Account })));
+const Reset = lazy(() => import('./screens/Account.tsx').then((m) => ({ default: m.Reset })));
 
 export function App() {
   const { path, state, refreshUser } = useStore();
@@ -42,7 +46,7 @@ export function App() {
             animate={{ opacity: 1, rotateY: 0, x: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
             exit={key === '/' ? { rotateY: -75, opacity: 0, transition: { duration: 0.55, ease: [0.6, 0, 0.8, 0.4] } } : { opacity: 0, transition: { duration: 0.26, ease: 'easeOut' } }}
           >
-            {screen}
+            <Suspense fallback={null}>{screen}</Suspense>
           </motion.div>
         </AnimatePresence>
         <Toast />
