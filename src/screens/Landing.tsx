@@ -7,14 +7,7 @@ import { SoundButton } from '../ui/chrome.tsx';
 import { PetalFall, useBurst } from '../ui/petals.tsx';
 import { KnockListen, QrScanner } from '../ui/join.tsx';
 import { ClubLetter } from '../ui/club.tsx';
-
-const SIGHS = [
-  'The Princess blushes.',
-  'She tucks the letter closer.',
-  '"Is it from you?"',
-  'A petal lands on her sleeve.',
-  'She pretends not to notice you.',
-];
+import { SIGHS } from '../ui/sighs.ts';
 
 export function Landing() {
   const { name, setName, send, go, user } = useStore();
