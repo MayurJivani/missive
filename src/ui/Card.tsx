@@ -131,7 +131,8 @@ function SealValue({ value, tone }: { value: number; tone: 'rose' | 'lavender' |
       </defs>
       <path d="M20 2c4 0 5 3 9 3s7 3 7 7-2 5-1 8 3 6 1 10-6 4-9 5-4 3-7 3-5-2-8-3-7-1-8-5 0-6-1-9-2-5 0-8 4-5 7-6 3-5 10-5z" fill={`url(#${id})`} />
       <circle cx="20" cy="20" r="11" fill="none" stroke={c[2]} strokeOpacity=".6" strokeWidth="1" />
-      <text x="20" y="26.5" textAnchor="middle" fontFamily="IM Fell English, Georgia, serif" fontSize="19" fill="#3a2236">{value}</text>
+      {/* lining Alegreya bold: Fell's old-style 0 and 1 read as o and I; the light halo lifts it off every seal tone */}
+      <text x="20" y="27.5" textAnchor="middle" fontFamily="Alegreya Variable, Georgia, serif" fontSize="21" fontWeight="800" style={{ fontVariantNumeric: 'lining-nums' }} fill="#2e1a2c" stroke="#fbf3e6" strokeWidth="2.2" strokeLinejoin="round" paintOrder="stroke">{value}</text>
     </svg>
   );
 }
