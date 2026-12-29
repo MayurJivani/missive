@@ -27,7 +27,7 @@ export function DiscardTrail({ cards, hidden }: { cards: PublicPlayer['discards'
       <AnimatePresence initial={false}>
         {shown.map((c) => (
           <motion.li key={c.id} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} className="will-change-transform inline-flex items-center gap-1 rounded-full bg-cream/90 pl-0.5 pr-2 py-0.5 text-ink text-xs font-label shadow-sm" title={CARDS[c.card].title}>
-            <WaxSeal size={18} tone={c.card === 'princess' ? 'rose' : 'lavender'}>{CARDS[c.card].value}</WaxSeal>
+            <WaxSeal size={22} tone={c.card === 'princess' ? 'rose' : 'lavender'}>{CARDS[c.card].value}</WaxSeal>
             <span className="hidden sm:inline">{CARDS[c.card].title}</span>
           </motion.li>
         ))}

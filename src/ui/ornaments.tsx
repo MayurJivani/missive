@@ -86,7 +86,7 @@ export function WaxSeal({ size = 28, children, tone = 'rose', className = '', ti
         <path d="M12 10c2-2 5-3 8-3" stroke="#fff" strokeOpacity=".45" strokeWidth="1.4" fill="none" strokeLinecap="round" />
       </svg>
       {children != null && (
-        <span className="relative font-display leading-none" style={{ fontSize: size * 0.46, color: '#3a2236', marginTop: size * 0.04 }}>{children}</span>
+        <span className="relative font-body font-extrabold leading-none" style={{ fontSize: size * 0.6, color: '#2e1a2c', fontVariantNumeric: 'lining-nums', WebkitTextStroke: '2.5px #fbf3e6', paintOrder: 'stroke fill' }}>{children}</span>
       )}
     </span>
   );
