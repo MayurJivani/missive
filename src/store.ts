@@ -19,6 +19,8 @@ interface Store {
   state: StateMsg | null;
   connected: boolean;
   error: string | null;
+  /** Set while the host decides on our claim to a dropped seat. */
+  waiting: string | null;
   name: string;
   path: string;
   user: PublicUser | null;
@@ -33,6 +35,7 @@ export const useStore = create<Store>((set, get) => ({
   state: null,
   connected: socket.connected,
   error: null,
+  waiting: null,
   name: localStorage.getItem('missive:name') ?? '',
   path: location.pathname,
   user: null,
@@ -48,8 +51,9 @@ export const useStore = create<Store>((set, get) => ({
   },
   send: (ev, arg) =>
     new Promise((resolve) => {
-      socket.timeout(8000).emit(ev, arg, (err: unknown, res?: { ok: boolean; error?: string; code?: string }) => {
+      socket.timeout(8000).emit(ev, arg, (err: unknown, res?: { ok: boolean; error?: string; code?: string; pending?: boolean }) => {
         if (err || !res) return set({ error: 'The connection was lost. Trying again…' }), resolve(false);
+        if (res.pending) return set({ waiting: res.error ?? null }), resolve(false);
         if (!res.ok) return set({ error: res.error ?? 'Something went wrong.' }), resolve(false);
         if (res.code && location.pathname !== `/r/${res.code}`) get().go(`/r/${res.code}`);
         resolve(true);
@@ -68,8 +72,11 @@ const ROOM_KEY = 'missive:room'; // the last table this browser sat at, so a reo
 let resume = localStorage.getItem(ROOM_KEY);
 socket.on('state', (state: StateMsg) => {
   localStorage.setItem(ROOM_KEY, state.room.code);
-  useStore.setState({ state });
+  const { waiting, go } = useStore.getState();
+  useStore.setState({ state, waiting: null });
+  if (waiting) go(`/r/${state.room.code}`); // the host let us back in
 });
+socket.on('claim:no', (error: string) => useStore.setState({ waiting: null, error }));
 socket.on('left', () => {
   localStorage.removeItem(ROOM_KEY);
   useStore.setState({ state: null });
@@ -85,11 +92,11 @@ socket.on('connect', () => {
   else if (!code && resume && location.pathname === '/') {
     const saved = resume;
     resume = null;
-    socket.emit('room:join', { code: saved, name }, (r?: { ok: boolean }) =>
+    socket.emit('room:join', { code: saved, name, resume: true }, (r?: { ok: boolean }) =>
       r?.ok ? useStore.getState().go(`/r/${saved}`) : localStorage.removeItem(ROOM_KEY));
   }
 });
-socket.on('disconnect', () => useStore.setState({ connected: false }));
+socket.on('disconnect', () => useStore.setState({ connected: false, waiting: null })); // the server drops our claim
 
 export const roomCodeInPath = (p: string) => p.match(ROOM_PATH)?.[1]?.toUpperCase() ?? null;
 export const playCard = (card: CardName, target: string | null, guess: CardName | null, turn: number) =>

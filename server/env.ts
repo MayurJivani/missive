@@ -27,5 +27,6 @@ export const env = {
   MAIL_FROM: e.MAIL_FROM || 'Love Letter <hello@futile.studio>',
   ROUND_PAUSE_MS: int('ROUND_PAUSE_MS', 9000),
   HOST_GRACE_MS: int('HOST_GRACE_MS', 20000),
+  CLAIM_MS: int('CLAIM_MS', 120_000), // how long a seat claim by name waits for the host
   TRUST_PROXY: e.TRUST_PROXY === '1',
 };

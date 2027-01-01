@@ -41,13 +41,13 @@ export function createRoom(token: string, name: string, userId?: string): Room {
 
 /**
  * Joins or reconnects. Same token = same seat, so refreshing never leaks or loses a hand.
- * A dropped seat can also be taken back from another browser by the same account, or by name
- * when no other account owns it. A connected seat never moves.
+ * A dropped seat can also be taken back from another browser by the same signed-in account
+ * (the session is server-side, so the account is verified). A connected seat never moves.
+ * A claim by name alone goes through the host first: see claimable() and `claims`.
  */
 export function joinRoom(room: Room, token: string, name: string, userId?: string) {
-  const dropped = (m: Seat) => !m.connected && (userId && m.userId === userId
-    || !m.userId && !!name && m.name.toLowerCase() === name.toLowerCase());
-  const existing = room.members.find((m) => m.token === token) ?? room.members.find(dropped);
+  const existing = room.members.find((m) => m.token === token)
+    ?? room.members.find((m) => !m.connected && !!userId && m.userId === userId);
   if (existing) {
     existing.token = token;
     existing.connected = true;
@@ -62,6 +62,16 @@ export function joinRoom(room: Room, token: string, name: string, userId?: strin
   const m: Seat = { id: randomBytes(6).toString('hex'), token, name, connected: true, ready: false, account: !!userId, userId };
   room.members.push(m);
   return m;
+}
+
+/** A name claim from a new device, waiting for the host's answer. Keyed by seat id; lives in memory only. */
+export interface Claim { code: string; token: string; socket: string; timer: NodeJS.Timeout }
+export const claims = new Map<string, Claim>();
+
+/** The dropped, account-free seat this name would claim, when joinRoom would not seat this token or account. */
+export function claimable(room: Room, token: string, name: string, userId?: string) {
+  if (room.members.some((m) => m.token === token || !m.connected && !!userId && m.userId === userId)) return undefined;
+  return room.members.find((m) => !m.connected && !m.userId && !!name && m.name.toLowerCase() === name.toLowerCase());
 }
 
 const finished = (room: Room) => !room.game || room.game.phase === 'matchOver';
@@ -144,6 +154,10 @@ export function stateFor(room: Room, me: string): StateMsg {
       game: room.game && publicView(room.game),
     },
     secret: room.game && privateView(room.game, me),
+    // only the host sees who is asking for a seat back
+    requests: me === room.hostId
+      ? room.members.filter((m) => claims.get(m.id)?.code === room.code).map(({ id, name }) => ({ id, name }))
+      : undefined,
   };
 }
 

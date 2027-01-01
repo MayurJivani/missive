@@ -34,6 +34,40 @@ export function Toast() {
   );
 }
 
+/** Host: someone on a new device asks for a dropped seat. Requester: waiting for that answer. */
+export function SeatClaims() {
+  const requests = useStore((s) => s.state?.requests) ?? []; // a fresh [] inside the selector would loop
+  const waiting = useStore((s) => s.waiting);
+  const send = useStore((s) => s.send);
+  return (
+    <div className="fixed inset-x-0 top-[max(2.5rem,env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none" aria-live="polite">
+      <AnimatePresence>
+        {requests.map((r) => (
+          <motion.div
+            key={r.id}
+            role="alertdialog"
+            aria-label={`${r.name} wants their seat back`}
+            initial={{ y: -20, opacity: 0, rotate: 1 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: -10, opacity: 0 }}
+            className="paper pointer-events-auto w-full max-w-sm rounded-xl px-5 py-4 shadow-2xl"
+          >
+            <p className="text-ink"><span className="font-script text-2xl text-rose-deep mr-1">{r.name}</span> wants their seat back.</p>
+            <div className="mt-3 flex gap-2 justify-end">
+              <button className="btn btn-quiet !text-ink !shadow-[inset_0_0_0_1.5px_rgb(74_43_69/.35)] !min-h-10 !px-4" onClick={() => void send('claim:answer', { id: r.id, allow: false })}>Deny</button>
+              <button className="btn btn-seal !min-h-10 !px-5" onClick={() => { play('seal'); void send('claim:answer', { id: r.id, allow: true }); }}>Allow</button>
+            </div>
+          </motion.div>
+        ))}
+        {waiting && (
+          <motion.div key="waiting" role="status" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }}
+            className="paper pointer-events-auto max-w-md rounded-lg px-5 py-3 shadow-xl text-ink">
+            {waiting}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Offline() {
   const connected = useStore((s) => s.connected);
   const [show, setShow] = useState(false);

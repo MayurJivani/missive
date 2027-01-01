@@ -4,7 +4,7 @@ import { useStore, roomCodeInPath } from './store.ts';
 import { armSound } from './sound.ts';
 import { Landing } from './screens/Landing.tsx';
 import { Lobby, JoinByLink } from './screens/Lobby.tsx';
-import { Toast, Offline } from './ui/chrome.tsx';
+import { Toast, Offline, SeatClaims } from './ui/chrome.tsx';
 
 // Off the cover's critical path; Table starts loading as soon as the app does.
 const table = import('./screens/Table.tsx');
@@ -50,6 +50,7 @@ export function App() {
           </motion.div>
         </AnimatePresence>
         <Toast />
+        <SeatClaims />
         <Offline />
       </div>
     </MotionConfig>

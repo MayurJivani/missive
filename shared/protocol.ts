@@ -21,9 +21,11 @@ export interface StateMsg {
   me: string;
   room: RoomView;
   secret: PrivateView | null;
+  /** Host only: dropped seats someone on a new device is asking to take back. */
+  requests?: { id: string; name: string }[];
 }
 
-export type Ack = (r: { ok: boolean; error?: string; code?: string }) => void;
+export type Ack = (r: { ok: boolean; error?: string; code?: string; pending?: boolean }) => void;
 
 export interface PublicUser { id: string; email: string; name: string; stats: Stats; club: boolean }
 export interface Stats { matches: number; wins: number; rounds: number; tokens: number }

@@ -1,23 +1,44 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io, type Socket } from 'socket.io-client';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { generateKeyPairSync, sign, randomUUID } from 'node:crypto';
 import { CARDS, ORDER } from '../shared/cards.ts';
 import type { PlayArgs, KeepArgs } from '../shared/engine.ts';
 import type { StateMsg } from '../shared/protocol.ts';
 import { startServer } from './spawn.ts';
 
+// A stand-in Futile Club: it only publishes the key the test signs Club tokens with.
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };
+let CLUB = '';
+let keys: Server;
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function clubToken(nonce: string, sub: string) {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'EdDSA', kid: 'k1' })}.${b64({ iss: CLUB, aud: 'love-letter', sub, email: `${sub}@example.com`, name: 'Iris', nonce, iat: now, exp: now + 120, jti: randomUUID() })}`;
+  return `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`;
+}
+
 let URL = '';
 let stop = () => {};
-beforeAll(async () => ({ url: URL, stop } = await startServer()), 20000);
-afterAll(() => stop());
+beforeAll(async () => {
+  keys = createServer((_q, s) => s.end(JSON.stringify({ keys: [jwk] }))).listen(0);
+  await new Promise((r) => keys.once('listening', r));
+  CLUB = `http://localhost:${(keys.address() as AddressInfo).port}`;
+  ({ url: URL, stop } = await startServer({ CLUB_URL: CLUB }));
+}, 20000);
+afterAll(() => { keys.close(); return stop(); });
 
-interface Bot { s: Socket; token: string; last: StateMsg | null; raw: string[]; emit: (ev: string, arg?: unknown) => Promise<any> }
+interface Bot { s: Socket; token: string; last: StateMsg | null; raw: string[]; no: string[]; emit: (ev: string, arg?: unknown) => Promise<any> }
 const bots: Bot[] = [];
 afterAll(() => bots.forEach((b) => b.s.close()));
 
 function bot(token = Math.random().toString(36).slice(2).padEnd(20, 'x'), cookie?: string): Promise<Bot> {
   const s = io(URL, { auth: { token }, transports: ['websocket'], forceNew: true, extraHeaders: cookie ? { cookie } : undefined });
-  const b: Bot = { s, token, last: null, raw: [], emit: (ev, arg) => new Promise((res) => s.emit(ev, arg, res)) };
+  const b: Bot = { s, token, last: null, raw: [], no: [], emit: (ev, arg) => new Promise((res) => s.emit(ev, arg, res)) };
   s.on('state', (m: StateMsg) => { b.last = m; b.raw.push(JSON.stringify(m)); });
+  s.on('claim:no', (m: string) => b.no.push(m));
   bots.push(b);
   return new Promise((res) => s.on('connect', () => res(b)));
 }
@@ -215,15 +236,15 @@ describe('server: rooms', () => {
     expect(ps[0].last!.room.members.map((m) => [m.name, m.connected])).toEqual([['P0', true], ['P1', true]]);
   });
 
-  it('a lobby seat that just dropped can be taken back by name from another browser', async () => {
+  it('a name claim on a dropped lobby seat only asks the host, and ends when the seat closes', async () => {
     const { ps, code } = await table(2);
-    const id = idOf(ps[1]);
     ps[1].s.close();
     await until(() => ps[0].last!.room.members[1].connected === false);
     const other = await bot();
-    expect((await other.emit('room:join', { code, name: 'P1' })).ok).toBe(true);
-    await until(() => !!other.last);
-    expect(idOf(other)).toBe(id);
+    expect(await other.emit('room:join', { code, name: 'P1' })).toMatchObject({ ok: false, pending: true });
+    await until(() => !!other.no.length); // the lobby drops the seat after HOST_GRACE_MS
+    expect(other.no[0]).toMatch(/closed/);
+    expect(other.last).toBeNull();
   });
 
   it('moving to another room releases the old seat, so the host passes on', async () => {
@@ -282,7 +303,7 @@ describe('server: play', () => {
     expect((await thief.emit('room:join', { code, name: 'P2' })).error).toMatch(/underway/);
   });
 
-  it('a new device takes back a dropped seat by name, never a connected one', async () => {
+  it('a new device gets a dropped seat by name only when the host allows it, never a connected one', async () => {
     const { ps, code } = await table(3);
     await start(ps);
     const victim = ps[2];
@@ -293,12 +314,64 @@ describe('server: play', () => {
     await tick(500); // past HOST_GRACE_MS: the seat stays for the whole game
     expect(ps[0].last!.room.members.find((m) => m.id === id)).toMatchObject({ name: 'P2', connected: false });
     const phone = await bot();
-    expect((await phone.emit('room:join', { code, name: 'p2' })).ok).toBe(true);
+    expect(await phone.emit('room:join', { code, name: 'p2' })).toMatchObject({ ok: false, pending: true });
+    await until(() => !!ps[0].last!.requests?.length);
+    expect(ps[0].last!.requests).toEqual([{ id, name: 'P2' }]);
+    expect(ps[1].last!.requests).toBeUndefined(); // only the host is asked
+    expect((await (await bot()).emit('room:join', { code, name: 'P2' })).error).toMatch(/already asked/);
+    await tick();
+    expect(phone.last).toBeNull(); // nothing private before the answer
+    expect((await ps[1].emit('claim:answer', { id, allow: true })).error).toMatch(/host/);
+    expect((await ps[0].emit('claim:answer', { id, allow: true })).ok).toBe(true);
     await until(() => !!phone.last);
     expect(idOf(phone)).toBe(id);
     expect(phone.last!.secret!.hand).toEqual(hand);
+    await until(() => !ps[0].last!.requests?.length);
     const old = await bot(victim.token); // the old browser no longer holds the seat
     expect((await old.emit('room:join', { code, name: 'P2' })).error).toMatch(/underway/);
+    expect(old.last).toBeNull();
+  });
+
+  it('the current host can deny a claim; expiry and the player coming back also end it', async () => {
+    const { ps, code } = await table(3);
+    await start(ps);
+    const [p0, p1, p2] = ps;
+    p0.s.close();
+    p2.s.close();
+    await tick(500); // the host role passes to P1
+    expect(p1.last!.room.hostId).toBe(idOf(p1));
+    const deny = await bot();
+    expect((await deny.emit('room:join', { code, name: 'P2' })).pending).toBe(true);
+    await until(() => p1.last!.requests?.[0]?.name === 'P2');
+    expect((await p1.emit('claim:answer', { id: idOf(p2), allow: false })).ok).toBe(true);
+    await until(() => !!deny.no.length);
+    expect(deny.no[0]).toMatch(/did not let you/);
+    expect(p1.last!.requests).toEqual([]);
+
+    const slow = await bot();
+    expect((await slow.emit('room:join', { code, name: 'P2' })).pending).toBe(true);
+    await until(() => !!slow.no.length, 4000); // CLAIM_MS is 1.5 s in tests
+    expect(slow.no[0]).toMatch(/did not answer/);
+
+    const late = await bot();
+    expect((await late.emit('room:join', { code, name: 'P2' })).pending).toBe(true);
+    const back = await bot(p2.token);
+    expect((await back.emit('room:join', { code })).ok).toBe(true);
+    await until(() => !!late.no.length);
+    expect(late.no[0]).toMatch(/back at the table/);
+    expect(late.last).toBeNull();
+    for (const b of [deny, slow, late]) expect(b.last).toBeNull();
+  });
+
+  it('refuses a name claim when the dropped seat is the host and nobody else can answer', async () => {
+    const { ps, code } = await table(2);
+    await start(ps);
+    ps.forEach((b) => b.s.close());
+    await tick(500);
+    expect((await (await bot()).emit('room:join', { code, name: 'P0' })).error).toMatch(/Nobody/);
+    expect((await (await bot()).emit('room:join', { code, name: 'P1' })).error).toMatch(/Nobody/);
+    const back = await bot(ps[0].token); // the token still works
+    expect((await back.emit('room:join', { code })).ok).toBe(true);
   });
 
   it('a signed-in player takes back a dropped seat by account; a stranger cannot take it by name', async () => {
@@ -318,6 +391,35 @@ describe('server: play', () => {
     await until(() => !!laptop.last);
     expect(idOf(laptop)).toBe(id);
     expect(laptop.last!.secret!.hand.length).toBeGreaterThan(0);
+  });
+
+  it('a Club sign-in the server verified takes its seat back; a forged Club cookie does not', async () => {
+    const state = 's'.repeat(24);
+    const cb = await fetch(`${URL}/auth/club/callback?state=${state}&token=${clubToken(state, 'club-reseat')}`, { redirect: 'manual', headers: { cookie: `club_sso_state=${state}` } });
+    const cookie = cb.headers.getSetCookie().find((c) => c.startsWith('missive_session='))!.split(';')[0];
+    expect(cb.headers.getSetCookie().join()).toMatch(/missive_session=[^;]+;.*HttpOnly/);
+    const { ps, code } = await table(3, await bot(undefined, cookie));
+    await start(ps);
+    const id = idOf(ps[0]);
+    const hand = ps[0].last!.secret!.hand;
+    ps[0].s.close();
+    await tick(500);
+    const forged = [
+      `missive_session=${b64({ sub: 'club-reseat', name: 'Iris' })}`,
+      `missive_session=${encodeURIComponent(JSON.stringify({ sub: 'club-reseat', name: 'Iris' }))}`,
+      `club=${b64({ sub: 'club-reseat', name: 'Iris' })}`,
+    ];
+    for (const c of forged) {
+      const b = await bot(undefined, c);
+      expect((await b.emit('room:join', { code, name: 'Stranger' })).error).toMatch(/underway/);
+      expect((await b.emit('room:join', { code, name: 'Iris' })).error).toMatch(/underway/); // an account seat is never claimed by name
+      expect(b.last).toBeNull();
+    }
+    const laptop = await bot(undefined, cookie);
+    expect((await laptop.emit('room:join', { code, name: 'Other' })).ok).toBe(true);
+    await until(() => !!laptop.last);
+    expect(idOf(laptop)).toBe(id);
+    expect(laptop.last!.secret!.hand).toEqual(hand);
   });
 
   it('hands the host to a connected player when the host vanishes mid-game', async () => {

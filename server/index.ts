@@ -47,6 +47,7 @@ const io = new Server(http, { maxHttpBufferSize: 16_000 });
 // so a lockout never blocks a reconnect or the host.
 const joinMisses = new Throttle(60, 10 * 60_000);
 const creates = new Throttle(30, 10 * 60_000);
+class Pending extends Error {}
 
 function broadcast(room: R.Room) {
   room.touched = Date.now();
@@ -101,18 +102,10 @@ io.on('connection', (socket: Socket) => {
         broadcast(room);
         reply({ ok: true, code: room.code });
       } catch (e) {
-        reply({ ok: false, error: (e as Error).message });
+        reply({ ok: false, error: (e as Error).message, ...(e instanceof Pending && { pending: true }) });
       }
     });
-
-  const enter = (room: R.Room, id: string) => {
-    const { code: was, id: wasId } = socket.data;
-    socket.data.code = room.code; // set before kicking, or the kicked socket's disconnect empties this seat
-    socket.data.id = id;
-    for (const s of io.sockets.sockets.values()) // one live socket per seat
-      if (s.id !== socket.id && s.data.code === room.code && s.data.id === id) s.disconnect();
-    if (was && (was !== room.code || wasId !== id)) away(was, wasId);
-  };
+  const enter = (room: R.Room, id: string) => seat(socket, room, id);
 
   on('room:create', (a) => {
     limit(creates);
@@ -132,8 +125,37 @@ io.on('connection', (socket: Socket) => {
       throw new Error('No room with that code. Check the letters.');
     }
     const u = account();
-    enter(room, R.joinRoom(room, token, R.cleanName(a?.name) || R.cleanName(u?.name), u?.id).id);
+    const name = R.cleanName(a?.name) || R.cleanName(u?.name);
+    // a new device naming a dropped seat: the host decides, and nothing private is sent until then
+    const claimed = a?.resume ? undefined : R.claimable(room, token, name, u?.id);
+    if (claimed) {
+      const host = room.members.find((m) => m.id === room.hostId);
+      if (!host?.connected || host.id === claimed.id) throw new Error('Nobody at the table can let you back in. Use the device or account you joined with.');
+      if (R.claims.has(claimed.id)) throw new Error('Someone already asked for that seat. Wait for the host.');
+      const timer = setTimeout(() => endClaim(claimed.id, 'The host did not answer. Ask again.'), env.CLAIM_MS);
+      R.claims.set(claimed.id, { code: room.code, token, socket: socket.id, timer });
+      broadcast(room);
+      throw new Pending(`Asked the host to give ${claimed.name} their seat back. Wait here.`);
+    }
+    const m = R.joinRoom(room, token, name, u?.id);
+    enter(room, m.id);
+    endClaim(m.id, 'That player is back at the table.');
     return room;
+  });
+  on('claim:answer', (a) => {
+    const room = current();
+    if (room.hostId !== socket.data.id) throw new Error('Only the host can do that.');
+    const id = String(a?.id);
+    const c = R.claims.get(id);
+    if (c?.code !== room.code) throw new Error('That request has ended.');
+    const m = room.members.find((x) => x.id === id);
+    const s = io.sockets.sockets.get(c.socket);
+    if (!a?.allow || !m || m.connected || !s || room.members.some((x) => x.token === c.token))
+      return void endClaim(id, 'The host did not let you back in.');
+    endClaim(id);
+    m.token = c.token; // the old device's token no longer opens this seat
+    m.connected = true;
+    seat(s, room, m.id);
   });
   on('room:leave', () => {
     const room = current();
@@ -166,8 +188,32 @@ io.on('connection', (socket: Socket) => {
     settle(room);
   });
 
-  socket.on('disconnect', () => away(socket.data.code, socket.data.id));
+  socket.on('disconnect', () => {
+    for (const [id, c] of R.claims) if (c.socket === socket.id) endClaim(id);
+    away(socket.data.code, socket.data.id);
+  });
 });
+
+/** Puts a socket in a seat. */
+function seat(socket: Socket, room: R.Room, id: string) {
+  const { code: was, id: wasId } = socket.data;
+  socket.data.code = room.code; // set before kicking, or the kicked socket's disconnect empties this seat
+  socket.data.id = id;
+  for (const s of io.sockets.sockets.values()) // one live socket per seat
+    if (s.id !== socket.id && s.data.code === room.code && s.data.id === id) s.disconnect();
+  if (was && (was !== room.code || wasId !== id)) away(was, wasId);
+}
+
+/** Ends a pending seat claim; the requester hears `no` when given. */
+function endClaim(seatId: string, no?: string) {
+  const c = R.claims.get(seatId);
+  if (!c) return;
+  clearTimeout(c.timer);
+  R.claims.delete(seatId);
+  if (no) io.sockets.sockets.get(c.socket)?.emit('claim:no', no);
+  const room = R.rooms.get(c.code);
+  if (room) broadcast(room); // the host's prompt goes away
+}
 
 /** A seat lost its socket (closed, or that socket moved to another room). */
 function away(code: string, id: string) {
@@ -182,6 +228,7 @@ function away(code: string, id: string) {
     if (m.connected) return;
     if (!room.game) R.leaveRoom(room, m.id); // stale lobby seats would block the start
     else R.passHost(room);
+    if (!room.members.includes(m)) endClaim(m.id, 'That seat has closed.');
     if (room.members.length) broadcast(room);
     else { R.rooms.delete(room.code); unpause(room.code); }
   }, env.HOST_GRACE_MS);
