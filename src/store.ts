@@ -64,8 +64,14 @@ export const useStore = create<Store>((set, get) => ({
 }));
 
 window.addEventListener('popstate', () => useStore.setState({ path: location.pathname }));
-socket.on('state', (state: StateMsg) => useStore.setState({ state }));
+const ROOM_KEY = 'missive:room'; // the last table this browser sat at, so a reopened browser finds it
+let resume = localStorage.getItem(ROOM_KEY);
+socket.on('state', (state: StateMsg) => {
+  localStorage.setItem(ROOM_KEY, state.room.code);
+  useStore.setState({ state });
+});
 socket.on('left', () => {
+  localStorage.removeItem(ROOM_KEY);
   useStore.setState({ state: null });
   useStore.getState().go('/');
 });
@@ -75,6 +81,13 @@ socket.on('connect', () => {
   const code = location.pathname.match(ROOM_PATH)?.[1];
   const { name, state, user } = useStore.getState();
   if (code && (name || state || user)) useStore.getState().send('room:join', { code, name });
+  // opened on the cover: quietly take the seat back, once per page load
+  else if (!code && resume && location.pathname === '/') {
+    const saved = resume;
+    resume = null;
+    socket.emit('room:join', { code: saved, name }, (r?: { ok: boolean }) =>
+      r?.ok ? useStore.getState().go(`/r/${saved}`) : localStorage.removeItem(ROOM_KEY));
+  }
 });
 socket.on('disconnect', () => useStore.setState({ connected: false }));
 

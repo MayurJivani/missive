@@ -39,10 +39,17 @@ export function createRoom(token: string, name: string, userId?: string): Room {
   return room;
 }
 
-/** Joins or reconnects. Same token = same seat, so refreshing never leaks or loses a hand. */
+/**
+ * Joins or reconnects. Same token = same seat, so refreshing never leaks or loses a hand.
+ * A dropped seat can also be taken back from another browser by the same account, or by name
+ * when no other account owns it. A connected seat never moves.
+ */
 export function joinRoom(room: Room, token: string, name: string, userId?: string) {
-  const existing = room.members.find((m) => m.token === token);
+  const dropped = (m: Seat) => !m.connected && (userId && m.userId === userId
+    || !m.userId && !!name && m.name.toLowerCase() === name.toLowerCase());
+  const existing = room.members.find((m) => m.token === token) ?? room.members.find(dropped);
   if (existing) {
+    existing.token = token;
     existing.connected = true;
     if (name && !room.game) existing.name = name;
     if (userId) Object.assign(existing, { userId, account: true });

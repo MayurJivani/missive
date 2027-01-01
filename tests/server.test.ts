@@ -215,6 +215,17 @@ describe('server: rooms', () => {
     expect(ps[0].last!.room.members.map((m) => [m.name, m.connected])).toEqual([['P0', true], ['P1', true]]);
   });
 
+  it('a lobby seat that just dropped can be taken back by name from another browser', async () => {
+    const { ps, code } = await table(2);
+    const id = idOf(ps[1]);
+    ps[1].s.close();
+    await until(() => ps[0].last!.room.members[1].connected === false);
+    const other = await bot();
+    expect((await other.emit('room:join', { code, name: 'P1' })).ok).toBe(true);
+    await until(() => !!other.last);
+    expect(idOf(other)).toBe(id);
+  });
+
   it('moving to another room releases the old seat, so the host passes on', async () => {
     const { ps } = await table(3);
     await start(ps);
@@ -269,6 +280,44 @@ describe('server: play', () => {
     expect(again.last!.room.members.find((m) => m.id === id)!.name).toBe('P2');
     const thief = await bot();
     expect((await thief.emit('room:join', { code, name: 'P2' })).error).toMatch(/underway/);
+  });
+
+  it('a new device takes back a dropped seat by name, never a connected one', async () => {
+    const { ps, code } = await table(3);
+    await start(ps);
+    const victim = ps[2];
+    const id = idOf(victim);
+    const hand = victim.last!.secret!.hand;
+    expect((await (await bot()).emit('room:join', { code, name: 'P2' })).error).toMatch(/underway/);
+    victim.s.close();
+    await tick(500); // past HOST_GRACE_MS: the seat stays for the whole game
+    expect(ps[0].last!.room.members.find((m) => m.id === id)).toMatchObject({ name: 'P2', connected: false });
+    const phone = await bot();
+    expect((await phone.emit('room:join', { code, name: 'p2' })).ok).toBe(true);
+    await until(() => !!phone.last);
+    expect(idOf(phone)).toBe(id);
+    expect(phone.last!.secret!.hand).toEqual(hand);
+    const old = await bot(victim.token); // the old browser no longer holds the seat
+    expect((await old.emit('room:join', { code, name: 'P2' })).error).toMatch(/underway/);
+  });
+
+  it('a signed-in player takes back a dropped seat by account; a stranger cannot take it by name', async () => {
+    const reg = await fetch(URL + '/api/auth/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'reseat@example.com', password: 'a quiet orchard', name: 'Reseat' }),
+    });
+    const cookie = reg.headers.get('set-cookie')!.split(';')[0];
+    const { ps, code } = await table(3, await bot(undefined, cookie));
+    await start(ps);
+    const id = idOf(ps[0]);
+    ps[0].s.close();
+    await tick(500);
+    expect((await (await bot()).emit('room:join', { code, name: 'Reseat' })).error).toMatch(/underway/);
+    const laptop = await bot(undefined, cookie);
+    expect((await laptop.emit('room:join', { code, name: 'Other' })).ok).toBe(true);
+    await until(() => !!laptop.last);
+    expect(idOf(laptop)).toBe(id);
+    expect(laptop.last!.secret!.hand.length).toBeGreaterThan(0);
   });
 
   it('hands the host to a connected player when the host vanishes mid-game', async () => {
