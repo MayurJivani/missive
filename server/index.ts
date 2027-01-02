@@ -23,7 +23,7 @@ app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.set({
     // blob: scripts for Knock's audio worklet; inline styles because React and Motion write style attributes
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' blob: https://club.futile.studio; connect-src 'self' https://club.futile.studio; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   });

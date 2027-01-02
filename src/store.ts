@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { io } from 'socket.io-client';
 import type { StateMsg, PublicUser } from '../shared/protocol.ts';
 import type { CardName } from '../shared/cards.ts';
+import { reportToParty } from './party.ts';
 
 function token() {
   let t = localStorage.getItem('missive:token');
@@ -36,7 +37,8 @@ export const useStore = create<Store>((set, get) => ({
   connected: socket.connected,
   error: null,
   waiting: null,
-  name: localStorage.getItem('missive:name') ?? '',
+  // a party phone signs with its party name, and the connect handler below takes the seat with it
+  name: (window.FutileParty?.active && window.FutileParty.name) || (localStorage.getItem('missive:name') ?? ''),
   path: location.pathname,
   user: null,
   setName: (name) => {
@@ -74,6 +76,7 @@ socket.on('state', (state: StateMsg) => {
   localStorage.setItem(ROOM_KEY, state.room.code);
   const { waiting, go } = useStore.getState();
   useStore.setState({ state, waiting: null });
+  reportToParty(state);
   if (waiting) go(`/r/${state.room.code}`); // the host let us back in
 });
 socket.on('claim:no', (error: string) => useStore.setState({ waiting: null, error }));
